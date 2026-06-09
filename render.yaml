@@ -1,0 +1,55 @@
+# Render Blueprint for the LCDA AI chat app.
+# Deploy: push this repo to GitHub, then in Render → "New +" → "Blueprint" → pick
+# the repo. Render reads this file. Set the `sync: false` keys as secrets in the
+# dashboard (they are NOT stored here). See DEPLOY.md for the full walkthrough.
+#
+# A persistent DISK is required so chats (SQLite) and the scraped dataset survive
+# redeploys — Render's normal filesystem is ephemeral. A disk pins the service to a
+# single instance, which is fine for this single-operator tool.
+
+services:
+  - type: web
+    name: lcda-ai-chat
+    runtime: node
+    plan: starter            # must be a paid plan — disks are not available on free
+    region: ohio             # change to your nearest region
+    branch: main
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    autoDeploy: true
+    disk:
+      name: lcda-data
+      mountPath: /data        # matches DATA_DIR below
+      sizeGB: 1
+    envVars:
+      - key: DATA_DIR
+        value: /data
+      - key: COMPOSER_MODE
+        value: live           # real Opus 4.8 answers (mock = no spend)
+      - key: AI_BUDGET_USD
+        value: "10"           # hard spend cap enforced in code
+      - key: NODE_VERSION
+        value: "20.19.5"
+      # --- secrets: set each in the Render dashboard (Environment tab) ---
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: CENSUS_API_KEY
+        sync: false
+      - key: BEA_API_KEY
+        sync: false
+      - key: BLS_API_KEY
+        sync: false
+      - key: FRED_API_KEY
+        sync: false
+      # Optional agency keys for the later broader-source batch:
+      - key: EIA_API_KEY
+        sync: false
+      - key: HUD_API_TOKEN
+        sync: false
+      - key: NOAA_API_TOKEN
+        sync: false
+      - key: USDA_API_KEY
+        sync: false
+      - key: SOCRATA_APP_TOKEN
+        sync: false

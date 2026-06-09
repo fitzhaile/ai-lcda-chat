@@ -1,0 +1,42 @@
+{
+  "name": "ai-lcda-chat",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "AI question-and-answer app for the Liberty County Development Authority (Georgia). Internal LCDA dataset is the system of record; external public data sources are used on demand.",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "scrape": "node scraper/run.mjs",
+    "scrape:apply": "node scraper/run.mjs --apply",
+    "scrape:diff": "node scraper/run.mjs --diff",
+    "scrape:help": "node scraper/run.mjs --help",
+    "audit": "node scraper/audit.mjs",
+    "crosscheck:census": "node --env-file=.env scripts/crosscheck-census.mjs",
+    "sources": "node --env-file=.env scripts/sources.mjs",
+    "sources:compare": "node --env-file=.env scripts/sources.mjs --compare",
+    "ask": "node --env-file=.env scripts/ask.mjs",
+    "ask:bad": "node --env-file=.env scripts/ask.mjs --bad",
+    "ask:live": "node --env-file=.env scripts/ask.mjs --live",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.100.1",
+    "better-sqlite3": "^12.10.0",
+    "cheerio": "^1.2.0",
+    "next": "^16.2.7",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^25.9.1",
+    "@types/react": "^19.2.16",
+    "@types/react-dom": "^19.2.3",
+    "typescript": "^6.0.3"
+  }
+}

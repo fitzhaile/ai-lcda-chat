@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Next.js build output (added when the app is scaffolded)
+.next/
+out/
+dist/
+
+# Secrets — never commit the Claude API key
+.env
+.env.local
+.env*.local
+
+# Local data store: SQLite, the scraped LCDA dataset, backups, and run logs.
+# In production this lives on the Render persistent disk (DATA_DIR), not in git.
+# NOTE: data/dataset/overrides.json holds manual operator corrections — back it up.
+/data/
+
+# Misc
+*.log
+.DS_Store
+
+# Dev screenshots / Playwright artifacts
+.playwright-mcp/
+/preview-*.png
+/page-*.png
+/app-*.png
+/recon-*.png
+/bug-*.png
+/fixed-*.png
+/gis-*.png
+/gwt-*.png
+
