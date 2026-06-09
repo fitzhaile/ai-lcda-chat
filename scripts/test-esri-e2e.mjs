@@ -4,17 +4,25 @@
 import { answerQuestionAgentic } from "../lib/answer/agent.mjs";
 
 const QUESTIONS = [
-  // city-level → should route to get_esri_area_data (ESRI estimate), verify, label as ESRI
+  // ESRI city estimate + label
   "What is the median household income in Hinesville?",
-  // drive-time labor shed → get_esri_area_data ring
-  "How many people live within a 45-minute drive of I-95 Exit 76?",
-  // property availability → get_lcda_fact sites_and_buildings
-  "What industrial sites or buildings are available in Liberty County?",
+  // ESRI multi-geography comparison
+  "Compare Hinesville and Midway on median household income.",
+  // ESRI drive-time labor shed
+  "How many people live within a 60-minute drive of I-95 Exit 76?",
   // whole-county ACS → should route to CENSUS, not ESRI (source-of-record test)
   "What is the median household income in Liberty County?",
+  // property availability with a rail filter → get_lcda_fact sites_and_buildings
+  "What rail-served industrial sites are available?",
+  // incentives → get_lcda_fact
+  "What tax incentives are available for manufacturers in Liberty County?",
+  // qualitative retrieval → search_lcda_site (should answer qualitatively, verify, no bad numbers)
+  "What rail lines and rail service are available in Liberty County?",
+  // qualitative retrieval → search_lcda_site
+  "Tell me about Liberty County's strategic assets.",
 ];
 
-const TOOL_HINT = /ESRI area data|Reading LCDA dataset|census|Census|QCEW|sector|BEA|nearby|Fetching .* for|unemployment|electricity|Fair Market|adjacency/i;
+const TOOL_HINT = /ESRI area data|Reading LCDA dataset|Searched LCDA site|census|Census|QCEW|sector|BEA|nearby|Fetching .* for|unemployment|electricity|Fair Market|adjacency/i;
 
 for (const q of QUESTIONS) {
   const trail = [];
