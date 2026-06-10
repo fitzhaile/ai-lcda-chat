@@ -61,7 +61,7 @@ data/
 1. Next.js chat UI (streaming answers, history, share URLs) + server-side Claude integration
 2. Structured-answer engine + custom SVG chart renderer (no chart framework)
 3. Source-priority router + external data adapters (Census, BLS, BEA, FRED, …)
-4. Interactive maps (industrial parks, Fort Stewart, Port of Savannah, radius rings)
+4. Map extras: radius/drive-time rings. (Map answer-blocks are BUILT: answers can include a verified map of LCDA GIS properties and geocoded landmarks — markers may only reference location ids returned by tools, the server resolves ids to coordinates after verification, and the browser renders Leaflet/OpenStreetMap. See `lib/answer/schema.mjs`, `lib/answer/verify.mjs`, `components/MapBlock.tsx`.)
 5. Claim-level verification + "Verified" status
 6. Exports (CSV, images, PDF) and admin/debugging views
 7. GIS "Sites & Buildings" live property feed (Playwright)

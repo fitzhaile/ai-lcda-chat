@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { renderChart } from "@/lib/render/svg.mjs";
 // @ts-ignore — JS module
 import { formatValue } from "@/lib/render/format.mjs";
+import MapBlock from "./MapBlock";
 
 type Claim = { id: string; label: string; value: number | null; unit?: string };
 type Block = Record<string, any>;
@@ -114,6 +115,13 @@ export default function AnswerView({ result }: { result: Result }) {
                 {null}
               </figure>
             );
+          }
+
+          if (b.type === "map") {
+            // resolved_markers is written server-side (finalize) from verified
+            // location ids — never from model-supplied coordinates.
+            exhibitNo++;
+            return <MapBlock key={i} title={b.title} markers={b.resolved_markers || []} sourceNote={b.source_note} />;
           }
 
           if (b.type === "table") {
