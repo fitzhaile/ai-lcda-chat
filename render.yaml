@@ -26,7 +26,7 @@ services:
       - key: DATA_DIR
         value: /data
       - key: COMPOSER_MODE
-        value: live           # real Opus 4.8 answers (mock = no spend)
+        value: live           # real Claude answers — model set in lib/ai/anthropic.mjs (mock = no spend)
       - key: AI_BUDGET_USD
         value: "10"           # hard spend cap enforced in code
       - key: NODE_VERSION

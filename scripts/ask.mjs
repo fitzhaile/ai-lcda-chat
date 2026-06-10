@@ -9,7 +9,7 @@ import { createLogger } from "../scraper/lib/log.mjs";
 import { answerQuestion } from "../lib/answer/orchestrator.mjs";
 import { mockCompose, mockComposeBad } from "../lib/answer/compose-mock.mjs";
 import { claudeCompose } from "../lib/answer/compose-claude.mjs";
-import { budgetStatus } from "../lib/ai/anthropic.mjs";
+import { budgetStatus, MODEL } from "../lib/ai/anthropic.mjs";
 
 const log = createLogger();
 const args = process.argv.slice(2);
@@ -23,7 +23,7 @@ const compose = bad ? mockComposeBad : live ? claudeCompose : mockCompose;
 const composerName = bad
   ? "MOCK-BAD (fabricates a value — should FAIL verification)"
   : live
-    ? "CLAUDE Opus 4.8 (LIVE — real spend)"
+    ? `CLAUDE ${MODEL} (LIVE — real spend)`
     : "MOCK (correctly grounded)";
 
 log.info(`Question: ${question}`);

@@ -6,7 +6,7 @@ An AI question-and-answer app for the **Liberty County Development Authority** (
 
 - **System of record:** the internal LCDA dataset, scraped from [comegrow.global](https://comegrow.global/).
 - **External public sources** (Census, BLS, BEA, FRED, etc.) are used on demand only when the internal dataset cannot answer reliably.
-- **AI model:** Claude Opus 4.8 (used server-side; no live call is made without operator approval during development).
+- **AI model:** Claude Fable 5 (set in `lib/ai/anthropic.mjs`; used server-side; live spend capped by `AI_BUDGET_USD`).
 
 > This README documents only what is built today. See "Roadmap" for what is planned but not yet implemented.
 
