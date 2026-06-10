@@ -40,6 +40,8 @@ const CASES = [
     expect: { verified: true, sourcesAnyOf: ["lcda-gis"] }, note: "regression anchor: properties" },
   { id: "anchor-retrieval", q: "Tell me about rail and freight access in Liberty County.",
     expect: { verified: true }, note: "regression anchor: qualitative retrieval (verified, no fabrication)" },
+  { id: "esri-ranking-pie", q: "show me a pie graph of the top 5 industries in Riceboro",
+    expect: { verified: true, sourcesAnyOf: ["esri-geoenrichment"], chart: true }, note: "ranking/top-N over ESRI data — values must be visible to the model (regression for the grounding-id bug)" },
 ];
 
 const renderSummary = (a) => {

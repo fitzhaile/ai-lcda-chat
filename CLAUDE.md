@@ -17,6 +17,7 @@ At the start of every session, explicitly read and follow the current CLAUDE.md 
 ## Approval before action
 - A question, request for analysis, request for review, request for recommendations, or request to summarize rules does not imply approval to make changes.
 - Questions like "is this correct?", "what should I do next?", "review this", or "what do you recommend?" are analysis-only unless I clearly say to proceed.
+- If there is any "?" in the question/request/command, always answer the question. Even if it's a long command and has an action request, if any "?" exists, answer the question before doing anything.
 - Do not read files, search code, edit files, move files, refactor code, run migrations, execute scripts, or implement a plan without explicit approval when I have instructed you to stop after analysis.
 - Do not treat inspection, file reads, or code search as implicitly approved when I have asked for analysis-only behavior first.
 - Default behavior is: inspect only if explicitly allowed, then explain, propose, and wait.
