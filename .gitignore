@@ -19,6 +19,7 @@ dist/
 # Misc
 *.log
 .DS_Store
+tsconfig.tsbuildinfo   # tsc --noEmit incremental cache (build artifact)
 
 # Dev screenshots / Playwright artifacts
 .playwright-mcp/

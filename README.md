@@ -4,8 +4,7 @@ An AI question-and-answer app for the **Liberty County Development Authority** (
 
 **Guiding principle: accuracy over speed and cost.** The app refuses rather than fabricates, shows where every value came from, and makes data freshness and verification status visible.
 
-- **System of record:** the internal LCDA dataset, scraped from [comegrow.global](https://comegrow.global/).
-- **External public sources** (Census, BLS, BEA, FRED, etc.) are used on demand only when the internal dataset cannot answer reliably.
+- **Sources of record (resolved policy):** external federal agencies (Census, BLS, BEA, EIA, HUD, …) lead for economic indicators and demographics; the internal LCDA dataset (scraped from [comegrow.global](https://comegrow.global/)) leads for LCDA-specific facts (sites, employers, incentives, logistics, contacts); LCDA's GIS is the system of record for property attributes. This split exists because a cross-check probe (`scripts/crosscheck-census.mjs`) found LCDA's uncited marketing figures drift 6–18% from agency values (June 2026 run: per-capita income −14.2%, median home value +6.2%, GDP −17.7%).
 - **AI model:** Claude Fable 5 (set in `lib/ai/anthropic.mjs`; used server-side; live spend capped by `AI_BUDGET_USD`).
 
 > This README documents only what is built today. See "Roadmap" for what is planned but not yet implemented.
@@ -27,7 +26,7 @@ A standalone, independently runnable scraper that builds the internal LCDA datas
 #### Run it
 
 ```bash
-npm install            # first time (installs cheerio + zod)
+npm install            # first time
 npm run scrape         # dry-run: scrape the site and show what would change
 npm run scrape:diff    # dry-run with a detailed old-vs-new diff
 npm run scrape:apply   # scrape and WRITE the dataset (with backup)
@@ -41,7 +40,7 @@ Useful flags: `--limit=N` (only fetch N pages, for quick tests), `--only=parks,e
 
 An independent accuracy check — *not* a re-run of the scrapers. It re-fetches each record's source page and confirms **every stored value (park acreage, coordinates, employer headcounts, indicator values, staff, contact) appears verbatim in the live source**. It reports any value that has drifted from the source, and a clear summary like `116 value checks, ALL 116 passed`.
 
-> The audit confirms *fidelity to the source*, not that the source itself is correct. The site's economic stats are uncited/undated; quantifying that is the job of the external-source cross-check (Census/BLS/BEA), which is planned, not yet built.
+> The audit confirms *fidelity to the source*, not that the source itself is correct. The site's economic stats are uncited/undated; `scripts/crosscheck-census.mjs` (a re-runnable one-off probe, keyless) quantifies that drift against Census/BEA — and in the app itself, the agency tools simply outrank LCDA figures for economic indicators (see "Sources of record" above).
 
 #### Where the data lives (`DATA_DIR`, default `./data`)
 
@@ -54,17 +53,26 @@ data/
   logs/              # timestamped, human-readable scrape run logs
 ```
 
+### The Q&A app (chat UI + tool-using answer engine)
+
+The full app exists and runs (`npm run dev` locally; `render.yaml` + `DEPLOY.md` for production):
+
+- **Chat UI** (`app/`, `components/`): streaming answers with a plain-English status trail (never raw tokens), sidebar history, read-only share pages at `/share/[shareId]`.
+- **Agentic answer engine** (`lib/answer/agent.mjs`): the model decides which data tools to call — Census/ACS catalog search + fetch + time series, BLS QCEW & LAUS, BEA, EIA, HUD FMR, ESRI area estimates, the LCDA dataset (incl. GIS sites & buildings), full-text site search, county adjacency, and geocoding (US Census primary, Nominatim fallback). Every number a tool returns gets a grounding id.
+- **Verification gate** (`lib/answer/verify.mjs`): every number in an answer must be a claim bound to a tool-returned grounding value; map markers may only reference tool-registered locations (server resolves ids to coordinates only after verification); titles, chart/table labels, marker labels, and source notes are scanned for unbound figures. A failed answer is regenerated or refused — never silently corrected.
+- **Renderers**: custom SVG charts (`lib/render/`, no chart framework), tables, and Leaflet/OpenStreetMap maps (`components/MapBlock.tsx`).
+- **Budget guard** (`lib/ai/anthropic.mjs`): persistent spend ledger (`data/ai-usage.json`) with per-call model attribution; refuses any call that could exceed `AI_BUDGET_USD`.
+- **Tests**: `scripts/test-map-chain.mjs` (offline, no model spend), `scripts/test-map-e2e.mjs` (live end-to-end, both map marker sources), `scripts/eval-suite.mjs` (live regression suite), plus per-source probe scripts.
+- **GIS property data**: curated snapshot built by `scripts/build-gis-properties.mjs` from a captured pull of LCDA's live GIS ("Properties" layer, TenantId 118), with provenance; re-runnable on the saved capture.
+
 ---
 
 ## Roadmap (planned — not yet built)
 
-1. Next.js chat UI (streaming answers, history, share URLs) + server-side Claude integration
-2. Structured-answer engine + custom SVG chart renderer (no chart framework)
-3. Source-priority router + external data adapters (Census, BLS, BEA, FRED, …)
-4. Map extras: radius/drive-time rings. (Map answer-blocks are BUILT: answers can include a verified map of LCDA GIS properties and geocoded landmarks — markers may only reference location ids returned by tools, the server resolves ids to coordinates after verification, and the browser renders Leaflet/OpenStreetMap. See `lib/answer/schema.mjs`, `lib/answer/verify.mjs`, `components/MapBlock.tsx`.)
-5. Claim-level verification + "Verified" status
-6. Exports (CSV, images, PDF) and admin/debugging views
-7. GIS "Sites & Buildings" live property feed (Playwright)
+1. Exports (CSV, images, PDF) and admin/debugging views
+2. Map radius/drive-time rings (map answer-blocks themselves are built — see above)
+3. Automated GIS refresh — today's property data is a curated snapshot; a fresh capture of the live GIS is still a manual step
+4. Additional agency sources (USDA, NOAA, and keyless ones) as needs arise
 
 ---
 

@@ -13,11 +13,11 @@ you. This is the turnkey path; `render.yaml` already encodes the service + disk.
 - **Not in git**: `.env` (secrets) and all of `/data/` — by design (see `.gitignore`).
 
 ## Steps
-1. **Put the code in a Git repo** (the project isn't one yet):
+1. **Push the repo to GitHub** (the project is already a git repo on `main`).
+   Before pushing, confirm `.env` is NOT tracked (`.gitignore` excludes it):
    ```
-   git init && git add . && git commit -m "Initial commit"
+   git status --ignored | grep .env   # .env should appear under ignored files
    ```
-   Confirm `.env` is NOT staged (`.gitignore` excludes it). Push to a new GitHub repo.
 2. **Create the service on Render**: New + → Blueprint → select the repo. Render reads
    `render.yaml` (web service + 1 GB disk at `/data`). Pick a **paid plan** (disks
    aren't available on free) and your region.
