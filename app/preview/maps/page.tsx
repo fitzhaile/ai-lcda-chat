@@ -1,10 +1,11 @@
 "use client";
 
-// Map rendering BAKE-OFF (preview only — not wired into the live answer flow).
-// Compare path B (interactive Leaflet + OpenStreetMap, keyless, CDN-loaded so no
-// permanent dependency) against the "static" feel (same map, interaction disabled —
-// a faithful stand-in for a server-built <img>, which in production needs a tile
-// provider key). Markers are the 13 REAL LCDA properties (lat/long from the GIS).
+// Path B (interactive) BASEMAP GALLERY — preview only, not wired into answers.
+// Same 13 real LCDA properties (GIS coordinates) on four basemap styles, all
+// keyless: default OpenStreetMap vs CARTO's designed styles (Positron / Voyager /
+// Dark Matter). CARTO public tiles are fine for this evaluation; production would
+// use a keyed free tier (MapTiler/Stadia/CARTO account) — decision for later.
+// Leaflet is CDN-loaded so nothing is committed as a project dependency yet.
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 type Marker = {
@@ -30,6 +31,37 @@ const PROPERTIES: Marker[] = [
 
 const COLOR = (m: Marker) => (m.status === "Inactive" ? "#9aa6ac" : m.subtype === "Commercial" ? "#7c6ad8" : "#0f7b4a");
 
+const STYLES = [
+  {
+    key: "osm",
+    title: "OpenStreetMap (default — what you saw before)",
+    note: "Functional but busy; cartography not designed for dashboards.",
+    url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    attribution: "&copy; OpenStreetMap contributors",
+  },
+  {
+    key: "positron",
+    title: "CARTO Positron (light, minimal)",
+    note: "The classic clean dashboard look — markers carry the story.",
+    url: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+    attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
+  },
+  {
+    key: "voyager",
+    title: "CARTO Voyager (polished, subtle color)",
+    note: "Designed cartography with gentle color — roads/water readable without shouting.",
+    url: "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+    attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
+  },
+  {
+    key: "dark",
+    title: "CARTO Dark Matter (dark, dramatic)",
+    note: "Boardroom-dramatic; suits a dark UI theme.",
+    url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+    attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
+  },
+];
+
 function loadLeaflet(): Promise<any> {
   const w = window as any;
   if (w.L) return Promise.resolve(w.L);
@@ -49,15 +81,9 @@ function loadLeaflet(): Promise<any> {
   });
 }
 
-function buildMap(L: any, el: HTMLElement, interactive: boolean) {
-  const opts = interactive
-    ? {}
-    : { dragging: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, zoomControl: false, touchZoom: false };
-  const map = L.map(el, opts);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 18,
-    attribution: '&copy; OpenStreetMap contributors',
-  }).addTo(map);
+function buildMap(L: any, el: HTMLElement, style: { url: string; attribution: string }) {
+  const map = L.map(el);
+  L.tileLayer(style.url, { maxZoom: 19, attribution: style.attribution }).addTo(map);
   const pts: any[] = [];
   for (const m of PROPERTIES) {
     const marker = L.circleMarker([m.lat, m.lng], {
@@ -72,21 +98,22 @@ function buildMap(L: any, el: HTMLElement, interactive: boolean) {
     marker.bindPopup(`<strong>${m.name}</strong><br/>${m.status} · ${m.subtype}${facts ? `<br/>${facts}` : ""}`);
     pts.push([m.lat, m.lng]);
   }
-  map.fitBounds(pts, { padding: [30, 30] });
+  map.fitBounds(pts, { padding: [28, 28] });
   return map;
 }
 
 export default function MapsPreview() {
-  const interactiveRef = useRef<HTMLDivElement>(null);
-  const staticRef = useRef<HTMLDivElement>(null);
+  const refs = useRef<Record<string, HTMLDivElement | null>>({});
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
     let maps: any[] = [];
     loadLeaflet()
       .then((L) => {
-        if (interactiveRef.current) maps.push(buildMap(L, interactiveRef.current, true));
-        if (staticRef.current) maps.push(buildMap(L, staticRef.current, false));
+        for (const s of STYLES) {
+          const el = refs.current[s.key];
+          if (el) maps.push(buildMap(L, el, s));
+        }
       })
       .catch((e) => setErr(e.message));
     return () => maps.forEach((m) => m.remove());
@@ -94,13 +121,14 @@ export default function MapsPreview() {
 
   const panel: CSSProperties = { border: "1px solid #d9e0e3", borderRadius: 12, overflow: "hidden", background: "#fff" };
   const head: CSSProperties = { padding: "10px 14px", borderBottom: "1px solid #eef2f4", fontWeight: 600, fontSize: 14, color: "#15323f" };
-  const mapBox: CSSProperties = { height: 460, width: "100%" };
+  const sub: CSSProperties = { fontWeight: 400, fontSize: 12, color: "#6b7a82", marginTop: 2 };
+  const mapBox: CSSProperties = { height: 420, width: "100%" };
 
   return (
-    <main style={{ maxWidth: 1200, margin: "0 auto", padding: "28px 20px", fontFamily: "system-ui, sans-serif", color: "#15323f" }}>
-      <h1 style={{ fontSize: 22, margin: "0 0 4px" }}>Map rendering bake-off</h1>
+    <main style={{ maxWidth: 1240, margin: "0 auto", padding: "28px 20px", fontFamily: "system-ui, sans-serif", color: "#15323f" }}>
+      <h1 style={{ fontSize: 22, margin: "0 0 4px" }}>Basemap gallery — path B (interactive)</h1>
       <p style={{ margin: "0 0 6px", color: "#4a5b63" }}>
-        The 13 real LCDA properties (coordinates from the GIS). Compare the two paths, then tell me which to wire into answers.
+        Same 13 real LCDA properties on four basemap styles. All interactive — pan, zoom, click pins. All keyless.
       </p>
       <p style={{ margin: "0 0 20px", fontSize: 13, color: "#6b7a82" }}>
         <span style={{ display: "inline-block", width: 10, height: 10, borderRadius: 5, background: "#0f7b4a", marginRight: 5 }} /> Active industrial
@@ -111,27 +139,25 @@ export default function MapsPreview() {
       {err && <div style={{ color: "#b02a2a", marginBottom: 16 }}>Map failed to load: {err}</div>}
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
-        <div style={panel}>
-          <div style={head}>B — Interactive (Leaflet + OpenStreetMap) · pan, zoom, click a pin</div>
-          <div ref={interactiveRef} style={mapBox} />
-        </div>
-        <div style={panel}>
-          <div style={head}>A — Static-style (interaction disabled) · stand-in for a server &lt;img&gt;</div>
-          <div ref={staticRef} style={mapBox} />
-        </div>
+        {STYLES.map((s) => (
+          <div key={s.key} style={panel}>
+            <div style={head}>
+              {s.title}
+              <div style={sub}>{s.note}</div>
+            </div>
+            <div ref={(el) => { refs.current[s.key] = el; }} style={mapBox} />
+          </div>
+        ))}
       </div>
 
       <div style={{ marginTop: 20, fontSize: 13, color: "#4a5b63", lineHeight: 1.6 }}>
         <p style={{ margin: "0 0 8px" }}>
-          <strong>How to read this:</strong> Both panels render the same real data with a free OpenStreetMap basemap and zero API key.
-          The left panel is the full interactive experience (path B). The right panel disables all interaction to approximate the
-          <em> feel</em> of a static map image (path A).
+          <strong>Licensing note (honest):</strong> the CARTO styles here use CARTO&apos;s public tile CDN — fine for this evaluation;
+          a public production app should use a keyed free tier (MapTiler / Stadia / CARTO account) or Mapbox. Same look, just a key.
         </p>
         <p style={{ margin: 0 }}>
-          <strong>The real difference in production:</strong> Path B ships roughly what you see here (Leaflet/MapLibre + tiles), and needs
-          a frontend map dependency. Path A would be a server-built <code>&lt;img&gt;</code> from a static-map provider (Mapbox/Geoapify/MapTiler) —
-          which needs an API key and a small per-render cost, but adds no client dependency. Leaflet here is loaded from a CDN purely for this
-          bake-off, so nothing is committed to the project yet.
+          <strong>One step further:</strong> Mapbox/MapTiler vector styles add crisper text, custom brand colors, and smoother zoom —
+          but require a key from day one. Pick a favorite style here first; the provider decision follows from it.
         </p>
       </div>
     </main>
