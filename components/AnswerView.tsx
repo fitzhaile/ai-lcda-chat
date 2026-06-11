@@ -4,6 +4,7 @@ import { renderChart } from "@/lib/render/svg.mjs";
 // @ts-ignore — JS module
 import { formatValue } from "@/lib/render/format.mjs";
 import MapBlock from "./MapBlock";
+import ChoroplethBlock from "./ChoroplethBlock";
 
 type Claim = { id: string; label: string; value: number | null; unit?: string };
 type Block = Record<string, any>;
@@ -122,6 +123,13 @@ export default function AnswerView({ result }: { result: Result }) {
             // location ids — never from model-supplied coordinates.
             exhibitNo++;
             return <MapBlock key={i} title={b.title} markers={b.resolved_markers || []} sourceNote={b.source_note} />;
+          }
+
+          if (b.type === "choropleth") {
+            // resolved_areas/legend are written server-side (finalize) from verified
+            // area ids + claims and Census boundary geometry — never model-supplied.
+            exhibitNo++;
+            return <ChoroplethBlock key={i} title={b.title} areas={b.resolved_areas || []} legend={b.legend} sourceNote={b.source_note} />;
           }
 
           if (b.type === "table") {

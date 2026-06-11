@@ -119,5 +119,52 @@ const maps2 = commonChecks(r2);
   console.log(`  view it: ${BASE}/share/${r2.chat?.shareId}`);
 }
 
+// ---- Scenario 3: zip choropleth — areas shaded by verified claims --------------
+
+scenario("S3 — choropleth: Map median household income by zip code for 31313, 31320 and 31301");
+const r3 = await ask("Map median household income by zip code for 31313, 31320 and 31301.");
+trail(r3);
+if (r3.error) {
+  assert(false, `endpoint error: ${r3.error}`);
+} else {
+  const a = r3.answer;
+  assert(a?.verified === true, `answer is VERIFIED (got verified=${a?.verified}, data=${a?.data_availability})`);
+  const ans = a?.answer;
+  console.log(`\nsummary: ${ans?.summary}\n`);
+  const chs = (ans?.blocks || []).filter((b) => b.type === "choropleth");
+  assert(chs.length >= 1, `answer contains a choropleth block (blocks: ${(ans?.blocks || []).map((b) => b.type).join(", ") || "none"})`);
+  for (const ch of chs) {
+    const ra = ch.resolved_areas || [];
+    assert(ra.length >= 2, `choropleth "${ch.title}" has server-resolved areas (${ra.length})`);
+    assert(ra.every((x) => x.geometry && (x.geometry.type === "Polygon" || x.geometry.type === "MultiPolygon")), `every area carries real boundary geometry (${ra.map((x) => x.geometry?.type).join(", ")})`);
+    assert(ra.every((x) => typeof x.t === "number" && x.t >= 0 && x.t <= 1 && typeof x.value === "number"), "every area has a verified value and a normalized shade t∈[0,1]");
+    assert(ch.legend && ch.legend.min < ch.legend.max, `legend spans the value range (${ch.legend?.min}–${ch.legend?.max} ${ch.legend?.unit || ""})`);
+    const zctaNoted = /ZCTA|ZIP-code area/i.test(`${ch.source_note || ""} ${ans?.summary || ""}`);
+    assert(zctaNoted, "the ZCTA≈ZIP caveat is stated (source_note or summary)");
+    console.log(`\n  shaded: ${ra.map((x) => `${x.label} (t=${x.t.toFixed(2)})`).join("; ")}`);
+  }
+  console.log(`  view it: ${BASE}/share/${r3.chat?.shareId}`);
+}
+
+// ---- Scenario 4: multi-series chart — one line per place ----------------------
+
+scenario("S4 — multi-series: How has median household income changed since 2019 in Liberty, Chatham and Bryan counties?");
+const r4 = await ask("How has median household income changed since 2019 in Liberty, Chatham and Bryan counties?");
+trail(r4);
+if (r4.error) {
+  assert(false, `endpoint error: ${r4.error}`);
+} else {
+  const a = r4.answer;
+  assert(a?.verified === true, `answer is VERIFIED (got verified=${a?.verified}, data=${a?.data_availability})`);
+  const ans = a?.answer;
+  console.log(`\nsummary: ${ans?.summary}\n`);
+  const lines = (ans?.blocks || []).filter((b) => b.type === "chart" && b.chart_type === "line");
+  assert(lines.length >= 1, `answer contains a line chart (blocks: ${(ans?.blocks || []).map((b) => b.type + (b.chart_type ? `:${b.chart_type}` : "")).join(", ") || "none"})`);
+  const allSeries = new Set(lines.flatMap((b) => (b.points || []).map((p) => p.series).filter(Boolean)));
+  assert(allSeries.size >= 3, `ONE chart carries all three counties as series (${[...allSeries].join("; ") || "no series tags"})`);
+  assert(lines.length === 1, `a single multi-series chart, not one chart per county (${lines.length} line chart(s))`);
+  console.log(`  view it: ${BASE}/share/${r4.chat?.shareId}`);
+}
+
 console.log(`\n${pass} passed, ${fail} failed${fail ? " — see ✗ lines above" : ""}`);
 process.exitCode = fail ? 1 : 0;

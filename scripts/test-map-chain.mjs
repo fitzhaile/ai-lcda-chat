@@ -119,7 +119,8 @@ const mkAnswer = (blocks, { claims = [], summary = "See the exhibit below." } = 
   if (!v.ok) throw new Error("test fixture failed the schema: " + v.errors.join("; "));
   return v.data;
 };
-const verify = (blocks, opts) => verifyAnswer(mkAnswer(blocks, opts), grounding, locations);
+const testAreas = []; // choropleth area registry (filled in the choropleth section)
+const verify = (blocks, opts) => verifyAnswer(mkAnswer(blocks, opts), grounding, locations, testAreas);
 const failMsgs = (r) => r.failures.map((f) => f.msg).join(" | ");
 
 console.log("\n== prose: identifier codes and year-comma must NOT false-fail ==");
@@ -161,6 +162,52 @@ const rBadCell = verify([{ type: "table", title: "Sites", columns: ["Property", 
 assert(rBadCell.status === "failed" && /text cell/.test(failMsgs(rBadCell)), `comma-thousands figure in a table text cell fails: "${rBadCell.failures[0]?.msg}"`);
 const rNameCell = verify([{ type: "table", title: "Hinesville buildings", columns: ["Property", "Status"], rows: [[{ text: "28,000 SF Building in Hinesville Technology Park" }, { text: "Active" }]] }]);
 assert(rNameCell.status === "verified", "table text cell holding a tool-given property name passes (name exemption)");
+
+// ---- 5) choropleth blocks: areas verified like markers AND numbers --------------
+
+console.log("\n== choropleth: registered areas + valid claims verify ==");
+testAreas.push({ id: "a1", type: "zcta", geoid: "31313", name: "ZCTA 31313" });
+testAreas.push({ id: "a2", type: "zcta", geoid: "31320", name: "ZCTA 31320" });
+testAreas.push({ id: "a3", type: "county", geoid: "13179", name: "Liberty County, Georgia" });
+const gZ1 = ground({ label: "ZCTA 31313 — median household income", value: 59443, source: "census", source_name: "test fixture" });
+const gZ2 = ground({ label: "ZCTA 31320 — median household income", value: 68958, source: "census", source_name: "test fixture" });
+const chClaims = [
+  { id: "c20", label: "ZCTA 31313 income", value: 59443, unit: "$", grounding_id: gZ1 },
+  { id: "c21", label: "ZCTA 31320 income", value: 68958, unit: "$", grounding_id: gZ2 },
+];
+const rCh = verify(
+  [{ type: "choropleth", title: "Median household income by ZIP-code area", areas: [{ area_id: "a1", claim_id: "c20" }, { area_id: "a2", claim_id: "c21", label: "ZCTA 31320" }], source_note: "ZCTAs approximate ZIP areas (ACS 5-year)." }],
+  { claims: chClaims },
+);
+assert(rCh.status === "verified", `choropleth with registered areas + claims verifies (${failMsgs(rCh) || "all checks passed"})`);
+
+console.log("\n== choropleth: unknown area id fails with a plain-English reason ==");
+const rChBad = verify([{ type: "choropleth", title: "Bad areas", areas: [{ area_id: "a999", claim_id: "c20" }] }], { claims: chClaims });
+assert(rChBad.status === "failed" && /unknown area a999/.test(failMsgs(rChBad)), `says WHICH id and WHY: "${rChBad.failures[0]?.msg}"`);
+
+console.log("\n== choropleth: claim with a null value cannot shade an area ==");
+const gNull = ground({ label: "ZCTA 31313 — suppressed metric", value: null, source: "census", source_name: "test fixture" });
+const rChNull = verify(
+  [{ type: "choropleth", title: "Null shade", areas: [{ area_id: "a1", claim_id: "c22" }] }],
+  { claims: [...chClaims, { id: "c22", label: "suppressed", value: null, grounding_id: gNull }] },
+);
+assert(rChNull.status === "failed" && /unavailable \(null\)/.test(failMsgs(rChNull)), `null-valued claim rejected: "${rChNull.failures[0]?.msg}"`);
+
+console.log("\n== choropleth: area names are tool truth (chrome + prose exemptions) ==");
+const rChName = verify(
+  [{ type: "choropleth", title: "Income by area", areas: [{ area_id: "a1", claim_id: "c20", label: "ZCTA 31313" }] }],
+  { claims: chClaims, summary: "Within ZCTA 31313 the median income is {{c20}}." },
+);
+assert(rChName.status === "verified", `"ZCTA 31313" passes as an area label AND in prose (registered-name exemption)`);
+const rChFig = verify(
+  [{ type: "choropleth", title: "Income by area", areas: [{ area_id: "a1", claim_id: "c20", label: "Hinesville area ($59,443)" }] }],
+  { claims: chClaims },
+);
+assert(rChFig.status === "failed" && /area label/.test(failMsgs(rChFig)), `a figure in a custom area label still fails: "${rChFig.failures[0]?.msg}"`);
+
+console.log("\n== schema: choropleth requires at least one area ==");
+const vEmptyCh = validateComposed({ summary: "x", blocks: [{ type: "choropleth", title: "Empty", areas: [] }], claims: [], data_gaps: [] });
+assert(!vEmptyCh.ok, `empty areas rejected by schema (${vEmptyCh.errors.join("; ")})`);
 
 // ---- wrap-up -------------------------------------------------------------------
 
