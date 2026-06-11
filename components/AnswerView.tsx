@@ -96,7 +96,8 @@ export default function AnswerView({ result }: { result: Result }) {
             const points = (b.points || [])
               .map((p: any) => {
                 const c = byId.get(p.claim_id);
-                return { label: p.label, value: c?.value, unit: c?.unit, series: p.series };
+                const cx = p.x_claim_id ? byId.get(p.x_claim_id) : undefined;
+                return { label: p.label, value: c?.value, unit: c?.unit, series: p.series, x_value: cx?.value, x_unit: cx?.unit };
               })
               .filter((p: any) => typeof p.value === "number");
             const svg = renderChart({ chart_type: b.chart_type, points });

@@ -75,5 +75,59 @@ const v = validateComposed({
 });
 assert(v.ok, `schema accepts series-tagged chart points (${v.errors.join("; ") || "no errors"})`);
 
+console.log("\n== dual-axis line (exactly two units) ==");
+const dual = renderChart({ chart_type: "line", points: [
+  { label: "2021", value: 52000, unit: "$", series: "Median income" }, { label: "2022", value: 54000, unit: "$", series: "Median income" },
+  { label: "2021", value: 4.1, unit: "%", series: "Unemployment rate" }, { label: "2022", value: 3.6, unit: "%", series: "Unemployment rate" },
+]});
+assert(!!dual && dual.includes("Median income (left)") && dual.includes("Unemployment rate (right)"), "legend marks which axis each series reads against");
+assert(/text-anchor="start"[^>]*>(?:[^<]*%)/.test(dual) || dual.includes(">4%<") || /%<\/text>/.test(dual), "right axis carries the % ticks");
+assert((dual.match(/<path[^>]*stroke="var\(--c/g) || []).length === 2, "two lines, one per metric");
+
+console.log("\n== three units on one line chart → honest table fallback ==");
+const triple = renderChart({ chart_type: "line", points: [
+  { label: "2021", value: 52000, unit: "$", series: "A" },
+  { label: "2021", value: 4.1, unit: "%", series: "B" },
+  { label: "2021", value: 61000, unit: "jobs", series: "C" },
+]});
+assert(triple === null, "renderer refuses a triple-scale plot (null → table)");
+
+console.log("\n== grouped bars with mixed units → table fallback ==");
+const mixedBars = renderChart({ chart_type: "bar", points: [
+  { label: "Liberty", value: 59013, unit: "$", series: "Income" },
+  { label: "Liberty", value: 4.1, unit: "%", series: "Unemployment" },
+]});
+assert(mixedBars === null, "bars on two scales refused (null → table)");
+
+console.log("\n== scatter (x from x_claim, y from claim) ==");
+const sc = renderChart({ chart_type: "scatter", points: [
+  { label: "Liberty", value: 59013, unit: "$", x_value: 66826, x_unit: "" },
+  { label: "Chatham", value: 69575, unit: "$", x_value: 296329, x_unit: "" },
+  { label: "Bryan", value: 94234, unit: "$", x_value: 46884, x_unit: "" },
+]});
+assert(!!sc && (sc.match(/<circle/g) || []).length === 3, "one dot per place");
+assert(sc.includes("Liberty") && sc.includes("Chatham") && sc.includes("Bryan"), "dots are labeled with place names");
+const scNoX = renderChart({ chart_type: "scatter", points: [{ label: "Liberty", value: 59013, unit: "$" }] });
+assert(scNoX === null, "scatter without x values falls back to a table");
+
+console.log("\n== radar (≥3 axes, per-axis normalization, one polygon per series) ==");
+const rd = renderChart({ chart_type: "radar", points: [
+  { label: "Income", value: 59013, unit: "$", series: "Liberty" }, { label: "Population", value: 66826, unit: "", series: "Liberty" }, { label: "Employment", value: 19734, unit: "jobs", series: "Liberty" },
+  { label: "Income", value: 69575, unit: "$", series: "Chatham" }, { label: "Population", value: 296329, unit: "", series: "Chatham" }, { label: "Employment", value: 180000, unit: "jobs", series: "Chatham" },
+]});
+assert(!!rd && (rd.match(/<polygon[^>]*fill="var\(--c/g) || []).length === 2, "two series polygons");
+assert(rd.includes("Income") && rd.includes("Population") && rd.includes("Employment"), "axis labels present");
+const rd2 = renderChart({ chart_type: "radar", points: [
+  { label: "A", value: 1 }, { label: "B", value: 2 },
+]});
+assert(rd2 === null, "radar with <3 axes falls back to a table");
+
+console.log("\n== polar area (rose: equal angles, radius by value) ==");
+const pl = renderChart({ chart_type: "polar", points: [
+  { label: "Manufacturing", value: 2205, unit: "jobs" }, { label: "Retail", value: 2600, unit: "jobs" }, { label: "Health care", value: 3100, unit: "jobs" },
+]});
+assert(!!pl && (pl.match(/<path/g) || []).length === 3, "one wedge per category");
+assert(pl.includes("Manufacturing") && pl.includes("2,205"), "legend carries labels and values");
+
 console.log(`\n${pass} passed, ${fail} failed${fail ? " — see ✗ lines above" : ""}`);
 process.exitCode = fail ? 1 : 0;

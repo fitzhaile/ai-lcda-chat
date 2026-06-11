@@ -205,6 +205,18 @@ const rChFig = verify(
 );
 assert(rChFig.status === "failed" && /area label/.test(failMsgs(rChFig)), `a figure in a custom area label still fails: "${rChFig.failures[0]?.msg}"`);
 
+console.log("\n== charts: scatter x-axis claims are verified too ==");
+const rXc = verify(
+  [{ type: "chart", chart_type: "scatter", title: "Income vs size", points: [{ label: "ZCTA 31313", claim_id: "c20", x_claim_id: "c999" }] }],
+  { claims: chClaims },
+);
+assert(rXc.status === "failed" && /unknown x-axis claim c999/.test(failMsgs(rXc)), `unknown x_claim_id fails: "${rXc.failures[0]?.msg}"`);
+const rXok = verify(
+  [{ type: "chart", chart_type: "scatter", title: "Income vs income", points: [{ label: "ZCTA 31313", claim_id: "c20", x_claim_id: "c21" }] }],
+  { claims: chClaims },
+);
+assert(rXok.status === "verified", "scatter with two real claims per point verifies");
+
 console.log("\n== schema: choropleth requires at least one area ==");
 const vEmptyCh = validateComposed({ summary: "x", blocks: [{ type: "choropleth", title: "Empty", areas: [] }], claims: [], data_gaps: [] });
 assert(!vEmptyCh.ok, `empty areas rejected by schema (${vEmptyCh.errors.join("; ")})`);
