@@ -95,7 +95,7 @@ export default function AnswerView({ result }: { result: Result }) {
             const points = (b.points || [])
               .map((p: any) => {
                 const c = byId.get(p.claim_id);
-                return { label: p.label, value: c?.value, unit: c?.unit };
+                return { label: p.label, value: c?.value, unit: c?.unit, series: p.series };
               })
               .filter((p: any) => typeof p.value === "number");
             const svg = renderChart({ chart_type: b.chart_type, points });
@@ -212,7 +212,7 @@ function FallbackTable({ points }: { points: any[] }) {
       <tbody>
         {points.map((p, i) => (
           <tr key={i}>
-            <td>{p.label}</td>
+            <td>{p.series ? `${p.label} — ${p.series}` : p.label}</td>
             <td className="num">{formatValue(p.value, p.unit)}</td>
           </tr>
         ))}
