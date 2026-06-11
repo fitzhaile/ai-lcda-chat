@@ -33,4 +33,6 @@ tsconfig.tsbuildinfo
 /gis-*.png
 /gwt-*.png
 /maps-*.png
+/verify-*.png
+/map-*.png
 
