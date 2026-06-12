@@ -175,7 +175,7 @@ button { font-family: inherit; cursor: pointer; }
   background: var(--panel); color: var(--ink);
   border: 1px solid var(--line);
   padding: 11px 16px; border-radius: 14px 14px 4px 14px;
-  max-width: 80%; font-size: 15.5px; box-shadow: var(--shadow-card);
+  max-width: 80%; font-size: 15px; box-shadow: var(--shadow-card);
 }
 
 .answer { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
@@ -187,7 +187,7 @@ button { font-family: inherit; cursor: pointer; }
 .answer__who { font-weight: 600; font-size: 13.5px; color: var(--ink); }
 .answer__spacer { flex: 1; }
 .answer__body { padding: 24px 26px 14px; }
-.answer__body > p { font-size: 16.5px; line-height: 1.68; margin: 0 0 6px; color: var(--ink); }
+.answer__body > p { font-size: 16px; line-height: 1.68; margin: 0 0 6px; color: var(--ink); }
 .answer__foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   padding: 12px 20px; border-top: 1px solid var(--line-2); background: #f1f6f4; }
 .answer__foot-label { font-family: var(--font-mono), monospace; font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
@@ -293,12 +293,12 @@ button { font-family: inherit; cursor: pointer; }
   .composer { padding: 10px 0 16px; }
   .answer__head { padding: 12px 15px; }
   .answer__body { padding: 15px 15px 2px; }
-  .answer__body > p { font-size: 15.5px; }
+  .answer__body > p { font-size: 15px; }
   .answer__foot { padding: 11px 15px; }
   .exhibit { margin: 22px 0; }
   .exhibit__head { padding: 11px 12px 5px; }
   .exhibit__body { padding: 0 9px 9px; }
-  .msg--user .bubble { max-width: 90%; font-size: 15px; }
+  .msg--user .bubble { max-width: 90%; font-size: 14.5px; }
   .empty { margin-top: 5vh; padding: 0 18px; }
   .empty h1 { font-size: 25px; }
   .empty p { font-size: 15px; }
