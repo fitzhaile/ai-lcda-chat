@@ -10,7 +10,9 @@ type Claim = { id: string; label: string; value: number | null; unit?: string };
 type Block = Record<string, any>;
 type Result = {
   verified: boolean;
-  answer: { summary: string; blocks: Block[]; claims: Claim[]; data_gaps?: string[] };
+  // null = the engine REFUSED: nothing passed verification, so nothing is shown.
+  answer: { summary: string; blocks: Block[]; claims: Claim[]; data_gaps?: string[] } | null;
+  verification?: { status?: string; unsupported?: string[] };
   sources_used?: string[];
   grounding?: any[];
   data_availability?: string;
@@ -46,8 +48,8 @@ function resolveTokens(text: string, byId: Map<string, Claim>): ReactNode[] {
 }
 
 export default function AnswerView({ result }: { result: Result }) {
-  const ans = result.answer;
-  const byId = new Map<string, Claim>((ans.claims || []).map((c) => [c.id, c]));
+  const ans = result.answer; // null = refusal: regenerated 3x, nothing verified
+  const byId = new Map<string, Claim>((ans?.claims || []).map((c) => [c.id, c]));
   let exhibitNo = 0;
 
   const sources: { name: string; as_of?: string; sourced?: boolean }[] = [];
@@ -79,9 +81,34 @@ export default function AnswerView({ result }: { result: Result }) {
       </div>
 
       <div className="answer__body">
-        {ans.summary ? <p>{resolveTokens(ans.summary, byId)}</p> : null}
+        {!ans ? (
+          // Refusal state: the engine tried (up to 3 submissions) and nothing
+          // passed verification, so it showed nothing rather than risk an
+          // unverified figure. Explain that in plain English, with the reasons.
+          <div className="callout callout--warning">
+            <div className="callout__bar" />
+            <div>
+              <p style={{ margin: 0 }}>
+                I couldn’t produce an answer that passed verification for this question, so I’m showing nothing
+                rather than risk an unverified figure. Rephrasing or narrowing the question may help.
+              </p>
+              {result.verification?.unsupported?.length ? (
+                <ul style={{ margin: "8px 0 0", paddingLeft: 18, fontSize: 12.5, color: "var(--ink-3)" }}>
+                  {result.verification.unsupported.slice(0, 4).map((m, i) => (
+                    <li key={i}>{m}</li>
+                  ))}
+                  {result.verification.unsupported.length > 4 ? (
+                    <li>…and {result.verification.unsupported.length - 4} more check(s) failed.</li>
+                  ) : null}
+                </ul>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
 
-        {(ans.blocks || []).map((b, i) => {
+        {ans?.summary ? <p>{resolveTokens(ans.summary, byId)}</p> : null}
+
+        {(ans?.blocks || []).map((b, i) => {
           if (b.type === "text") return <p key={i}>{resolveTokens(b.text, byId)}</p>;
 
           if (b.type === "callout")
@@ -175,7 +202,7 @@ export default function AnswerView({ result }: { result: Result }) {
           return null;
         })}
 
-        {ans.data_gaps && ans.data_gaps.length ? (
+        {ans?.data_gaps && ans.data_gaps.length ? (
           <p className="mono" style={{ fontSize: 12.5, color: "var(--ink-3)", marginTop: 14 }}>
             Not available in the data: {ans.data_gaps.join("; ")}
           </p>
