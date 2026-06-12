@@ -1,6 +1,15 @@
 // Static design preview of the FULL chat experience (sidebar + conversation +
 // composer) with a sample answer. Interactivity is wired in ChatApp after the
 // design is approved; this page exists to review the look in context.
+//
+// DATA RULE (CLAUDE.md "No fabricated data"): every figure below is REAL and
+// regenerable — employer headcounts / counts / cost-of-living from
+// data/dataset/dataset.json; unemployment = BLS LAUS annual averages
+// (lib/sources/bls.mjs fetchLausSeries, Liberty County); county incomes = ACS
+// 5-year 2023 B19013_001E fetched live (lib/sources/census-catalog.mjs).
+// Verified 2026-06-11. If a value here can't be reproduced from those sources,
+// treat it as a defect. (This page once carried invented county incomes under
+// a Census label — that class of error is banned.)
 import AnswerView from "@/components/AnswerView";
 
 function claimsFrom(prefix: string, items: [string, number, string?][]) {
@@ -23,22 +32,24 @@ const employers: [string, number, string?][] = [
   ["Balta Home USA", 90, "employees"],
   ["Westin Furniture", 80, "employees"],
 ];
+// BLS LAUS annual-average unemployment, Liberty County (fetchLausSeries, 2026-06-11).
 const unemployment: [string, number, string?][] = [
-  ["Nov", 3.6, "%"],
-  ["Dec", 3.5, "%"],
-  ["Jan", 3.8, "%"],
-  ["Feb", 3.7, "%"],
-  ["Mar", 3.5, "%"],
-  ["Apr", 3.4, "%"],
+  ["2019", 4.4, "%"],
+  ["2020", 6.8, "%"],
+  ["2021", 4.4, "%"],
+  ["2022", 3.8, "%"],
+  ["2023", 3.8, "%"],
+  ["2024", 3.9, "%"],
+  ["2025", 3.9, "%"],
 ];
 
 const empClaims = claimsFrom("e", employers);
 const unClaims = claimsFrom("u", unemployment);
 const summaryClaims = [
-  { id: "s1", label: "major employers", value: 18, unit: undefined as string | undefined },
-  { id: "s2", label: "jobs", value: 3856, unit: "jobs" },
-  { id: "s3", label: "unemployment rate", value: 3.4, unit: "%" },
-  { id: "s4", label: "housing cost index", value: 51.1, unit: "%" },
+  { id: "s1", label: "major employers", value: 18, unit: undefined as string | undefined }, // dataset.employers count
+  { id: "s2", label: "jobs", value: 3856, unit: "jobs" }, // sum of dataset employer headcounts
+  { id: "s3", label: "unemployment rate", value: 3.9, unit: "%" }, // LAUS 2025 annual average
+  { id: "s4", label: "housing cost index", value: 51.1, unit: "%" }, // dataset cost-of-living indicator
 ];
 
 const sampleResult = {
@@ -46,13 +57,13 @@ const sampleResult = {
   data_availability: "ok",
   sources_used: ["census", "bls", "lcda-internal"],
   grounding: [
-    { value: 1, source: "bls", source_name: "U.S. BLS · Local Area Unemployment Statistics", as_of: "Apr 2026", sourced: true },
+    { value: 1, source: "bls", source_name: "U.S. BLS · Local Area Unemployment Statistics (annual averages)", as_of: "2025", sourced: true },
     { value: 1, source: "census", source_name: "US Census Bureau · ACS 5-year", as_of: "2023", sourced: true },
     { value: 1, source: "lcda-internal", source_name: "LCDA (comegrow.global)", sourced: false },
   ],
   answer: {
     summary:
-      "Liberty County is home to {{s1}} major employers supporting roughly {{s2}}. Unemployment stands at {{s3}} — below the national average — and the cost of living runs well under the U.S. baseline, with housing in particular at {{s4}} of the national index.",
+      "Liberty County is home to {{s1}} major employers supporting roughly {{s2}}. Unemployment stands at {{s3}} — down from its {{u2}} pandemic peak — and the cost of living runs well under the U.S. baseline, with housing in particular at {{s4}} of the national index.",
     claims: [...summaryClaims, ...empClaims, ...unClaims],
     data_gaps: [],
     blocks: [
@@ -73,12 +84,13 @@ const sampleResult = {
   },
 };
 
+// Median household income, ACS 5-year 2023 (B19013_001E) — fetched live 2026-06-11.
 const counties: [string, number, string?][] = [
-  ["Bryan County", 90200, "$"],
-  ["Chatham County", 63400, "$"],
+  ["Bryan County", 94234, "$"],
+  ["Chatham County", 69575, "$"],
+  ["Long County", 64747, "$"],
   ["Liberty County", 59013, "$"],
-  ["Long County", 53100, "$"],
-  ["Tattnall County", 47800, "$"],
+  ["Tattnall County", 52351, "$"],
 ];
 const countyClaims = claimsFrom("w", counties);
 
@@ -89,7 +101,7 @@ const sampleResult2 = {
   grounding: [{ value: 1, source: "census", source_name: "US Census Bureau · ACS 5-year", as_of: "2023", sourced: true }],
   answer: {
     summary:
-      "Liberty County’s median household income of {{w3}} sits mid-pack among its neighbors — below suburban Bryan County ({{w1}}) and Chatham/Savannah ({{w2}}), but above Long ({{w4}}) and Tattnall ({{w5}}).",
+      "Liberty County’s median household income of {{w4}} is fourth among these five neighbors — below suburban Bryan County ({{w1}}), Chatham/Savannah ({{w2}}), and Long ({{w3}}), and above Tattnall ({{w5}}).",
     claims: countyClaims,
     data_gaps: [],
     blocks: [

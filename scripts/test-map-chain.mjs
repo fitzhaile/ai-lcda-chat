@@ -166,6 +166,10 @@ assert(rNameCell.status === "verified", "table text cell holding a tool-given pr
 // ---- 5) choropleth blocks: areas verified like markers AND numbers --------------
 
 console.log("\n== choropleth: registered areas + valid claims verify ==");
+// Fixture provenance (CLAUDE.md "No fabricated data"): the real place names are
+// needed to exercise the registered-name exemptions; the income values were
+// live-observed from ACS 5-year 2023 B19013_001E on 2026-06-11 (regenerate via
+// scripts/test-zcta.mjs). The values' truth is irrelevant to these checks.
 testAreas.push({ id: "a1", type: "zcta", geoid: "31313", name: "ZCTA 31313" });
 testAreas.push({ id: "a2", type: "zcta", geoid: "31320", name: "ZCTA 31320" });
 testAreas.push({ id: "a3", type: "county", geoid: "13179", name: "Liberty County, Georgia" });
