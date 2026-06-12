@@ -187,7 +187,7 @@ button { font-family: inherit; cursor: pointer; }
 .answer__who { font-weight: 600; font-size: 13.5px; color: var(--ink); }
 .answer__spacer { flex: 1; }
 .answer__body { padding: 24px 26px 14px; }
-.answer__body > p { font-size: 16px; line-height: 1.68; margin: 0 0 6px; color: var(--ink); }
+.answer__body > p { font-size: 15px; line-height: 1.68; margin: 0 0 6px; color: var(--ink); } /* matches .bubble */
 .answer__foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   padding: 12px 20px; border-top: 1px solid var(--line-2); background: #f1f6f4; }
 .answer__foot-label { font-family: var(--font-mono), monospace; font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
@@ -293,7 +293,7 @@ button { font-family: inherit; cursor: pointer; }
   .composer { padding: 10px 0 16px; }
   .answer__head { padding: 12px 15px; }
   .answer__body { padding: 15px 15px 2px; }
-  .answer__body > p { font-size: 15px; }
+  .answer__body > p { font-size: 14.5px; } /* matches mobile .bubble */
   .answer__foot { padding: 11px 15px; }
   .exhibit { margin: 22px 0; }
   .exhibit__head { padding: 11px 12px 5px; }
