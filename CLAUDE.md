@@ -14,6 +14,17 @@ At the start of every session, explicitly read and follow the current CLAUDE.md 
 - Do not introduce unnecessary abstraction, indirection, or hidden behavior that makes operator debugging harder.
 - When proposing implementation plans, explicitly consider whether the result improves or weakens natural-language debuggability.
 
+## No fabricated data — numbers, facts, citations
+- Never write a number that came from memory, estimation, or "looks about right" — not in code, UI constants, data files, documentation, or prose. Every figure must be either (a) computed by a runnable script from project source data, or (b) quoted from a retrievable source that was actually checked in this session.
+- Labeled estimates are permitted only where estimation is the honest content ("~$2–4 of spend", "roughly 20 minutes") — an estimate must never wear a source's name or a fact's shape. If it could be mistaken for a measured value, label it or drop it.
+- Synthetic placeholders (tests, mocks, examples) are permitted only when they cannot be mistaken for real data: fictional names ("Alpha County"), obviously round values, no real source labels. Never pair a real place, company, or person with an invented value — even in a mock; that is exactly how fabricated data ships.
+- Never attach a citation the source can't back. If the cited source has no value for something, display "n/a" / say "no published estimate" — do not substitute an estimate under the source's name.
+- "n/a" is the floor, not the goal. When the preferred source has no value, reach for the richest honest alternative first: another authoritative source that publishes it (named), an adjacent geography or vintage (labeled as such), or a figure computed by a project script from source data. Only after those fail, show "no published estimate" — and say why when the reason is known (e.g., ACS suppression).
+- The same applies to non-numeric claims: names, dates, quotes, URLs, legal/statutory statements, and descriptions of companies or people must be verified against a source or explicitly labeled unverified. Never fill a gap with a plausible invention.
+- Every displayed constant must be regenerable. If a value cannot be reproduced by the project's derivation tooling or traced to a cited source, treat it as a defect: flag it and fix or remove it — never propagate it.
+- Verification means re-deriving, not eyeballing: before claiming data is correct, re-run the derivation and diff it against what is displayed. Plausibility is not verification.
+- Rationale: this class of error has shipped twice in AI-authored commits — invented figures under a real source's label. Hence the bright line.
+
 ## Approval before action
 - A question, request for analysis, request for review, request for recommendations, or request to summarize rules does not imply approval to make changes.
 - Questions like "is this correct?", "what should I do next?", "review this", or "what do you recommend?" are analysis-only unless I clearly say to proceed.
