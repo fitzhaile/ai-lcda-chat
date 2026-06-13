@@ -21,6 +21,7 @@
     "ask:live": "node --env-file=.env scripts/ask.mjs --live",
     "dev": "next dev",
     "build": "next build",
+    "prestart": "node scripts/seed-data.mjs",
     "start": "next start"
   },
   "dependencies": {

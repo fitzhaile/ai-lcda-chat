@@ -1,0 +1,164 @@
+{
+  "meta": {
+    "extracted_at": "2026-06-06",
+    "method": "Vision (Opus 4.8) read of comegrow.global infographic images + mining of already-captured page text",
+    "note": "LCDA-published figures from infographic IMAGES and page TEXT the structured scrape never used. sourced=false: LCDA marketing figures, no independent cross-check. Demographics/income/unemployment/commute deliberately EXCLUDED here — those are fetched live from Census/BLS (more current). Stored separately so a re-scrape won't overwrite.",
+    "confidence": "high"
+  },
+  "incentives": [
+    {
+      "name": "Military Zone Tax Credit",
+      "summary": "Georgia Military Zone Tax Credit — Liberty County's industrial parks are in a designated Military Zone.",
+      "facts": [
+        "New and existing manufacturing, distribution, retail, and service businesses qualify.",
+        "Businesses must create at least 2 full-time jobs offering health insurance.",
+        "Zones cover the Interstate-95 / U.S. 84 interchange (Exit 76).",
+        "Excess credits may be used to offset payroll withholding taxes."
+      ],
+      "measures": [
+        { "label": "Military Zone Tax Credit per job", "value": 17500, "unit": "$" },
+        { "label": "Military Zone Tax Credit per job per year", "value": 3500, "unit": "$" },
+        { "label": "Military Zone Tax Credit — minimum new jobs required", "value": 2, "unit": "jobs" },
+        { "label": "Military Zone Tax Credit — minimum hourly wage required", "value": 15.90, "unit": "$/hr" },
+        { "label": "Military Zone Tax Credit — share of state corporate income tax liability creditable", "value": 100, "unit": "%" },
+        { "label": "Military Zone acreage in Liberty County", "value": 105600, "unit": "acres" }
+      ],
+      "provenance": { "source_page": "https://comegrow.global/military-zone-credit/", "source_image": "https://comegrow.global/wp-content/uploads/2024/05/Millitary-Zone-Tax-Credit-june-2023-at-15.90.jpg", "as_of": "2023" }
+    },
+    {
+      "name": "Georgia Job Tax Credit",
+      "summary": "Liberty County is a Tier 1 (top-tier) county for the Georgia Job Tax Credit.",
+      "facts": ["Tier 1 is the highest job-tax-credit tier in Georgia. Statewide (2023): Tier 1 = 71 counties, Tier 2 = 35, Tier 3 = 35, Tier 4 = 18."],
+      "measures": [{ "label": "Liberty County — Georgia Job Tax Credit tier", "value": 1, "unit": "tier" }],
+      "provenance": { "source_page": "https://comegrow.global/tier-one-job-tax-credits/", "source_image": "https://comegrow.global/wp-content/uploads/2023/04/georgia-tier-job-tax-credit-map_2023.jpg", "as_of": "2023" }
+    },
+    {
+      "name": "Tax climate",
+      "summary": "Local/state tax climate for businesses.",
+      "facts": [
+        "Many industrial purchases are exempt from sales tax.",
+        "Manufacturing and logistics inventories are generally exempt from property taxes (inventory exemptions).",
+        "Real and personal property tax abatements are often offered based on jobs and investment."
+      ],
+      "measures": [
+        { "label": "Georgia corporate income tax rate", "value": 5.19, "unit": "%" },
+        { "label": "Sales tax rate", "value": 8, "unit": "%" }
+      ],
+      "provenance": { "source_page": "https://comegrow.global/taxes/", "source_image": "https://comegrow.global/wp-content/uploads/2025/06/2025-07-01-Liberty-Infographics-Taxes.jpg", "as_of": "2025" }
+    }
+  ],
+  "workforce": [
+    {
+      "name": "Area labor pool by commute radius",
+      "summary": "Available labor pool within commuting distance of Liberty County (latest LCDA figures).",
+      "facts": [],
+      "measures": [
+        { "label": "Labor pool within the Hinesville MSA", "value": 31289, "unit": "people" },
+        { "label": "Labor pool within a 30-minute commute", "value": 288864, "unit": "people" },
+        { "label": "Labor pool within a 45-minute commute", "value": 338594, "unit": "people" },
+        { "label": "Labor pool within a 60-minute commute", "value": 488630, "unit": "people" }
+      ],
+      "provenance": { "source_page": "https://comegrow.global/workforce-training/", "source_image": "https://comegrow.global/wp-content/uploads/2025/10/labor-pool-stats-0ct-2025-copy.jpg", "as_of": "2025-10" }
+    },
+    {
+      "name": "Fort Stewart military spouses",
+      "summary": "Military spouses are part of the local labor pool.",
+      "facts": ["Many spouses are looking for work."],
+      "measures": [
+        { "label": "Spouses typically following soldiers to Fort Stewart", "value": 10000, "unit": "people" },
+        { "label": "Fort Stewart spouses who are high-school graduates", "value": 95, "unit": "%" },
+        { "label": "Fort Stewart spouses with some college", "value": 33, "unit": "%" }
+      ],
+      "provenance": { "source_page": "https://comegrow.global/military-labor-force/", "source_image": "https://comegrow.global/wp-content/uploads/2021/03/Liberty-Infographics-MilitaryStrength-7_KH-01.jpg", "as_of": "2021" }
+    }
+  ],
+  "logistics": [
+    {
+      "name": "Port distances",
+      "summary": "Distance from Liberty County (I-95 Exit 76) to major regional ports.",
+      "facts": [],
+      "measures": [
+        { "label": "Distance to the Port of Savannah", "value": 32, "unit": "miles" },
+        { "label": "Drive time to the Port of Savannah", "value": 30, "unit": "minutes" },
+        { "label": "Distance to Colonel's Island Port (Brunswick)", "value": 51, "unit": "miles" },
+        { "label": "Distance to Jaxport (Jacksonville)", "value": 107, "unit": "miles" },
+        { "label": "Distance to the Port of Charleston", "value": 133, "unit": "miles" }
+      ],
+      "provenance": { "source_page": "https://comegrow.global/nearby-ports/", "source_image": "https://comegrow.global/wp-content/uploads/2021/01/Port-map.jpg", "as_of": "2021" }
+    },
+    {
+      "name": "Port of Savannah details",
+      "summary": "Port of Savannah is the nearest deepwater port.",
+      "facts": [
+        "Garden City Terminal (32 mi / 30 min) is the largest single-terminal container facility in North America, with Mason Mega Rail intermodal service (Norfolk Southern & CSX) and channel deepening to accommodate Neo-Panamax ships.",
+        "Ocean Terminal (31 mi / 30 min) is a breakbulk and roll-on/roll-off facility.",
+        "Port of Brunswick (51 mi / 45 min) has three terminals, two at Colonel's Island for roll-on/roll-off cargo."
+      ],
+      "measures": [
+        { "label": "Garden City Terminal — cargo handling & storage area", "value": 1200, "unit": "acres" },
+        { "label": "Ocean Terminal — area", "value": 200, "unit": "acres" },
+        { "label": "Ocean Terminal — covered storage", "value": 1400000, "unit": "sq ft" }
+      ],
+      "provenance": { "source_page": "https://comegrow.global/nearby-ports/", "as_of": "2024" }
+    },
+    {
+      "name": "Interstate & transportation access",
+      "summary": "Liberty County sits on Interstate 95 at Exit 76 (U.S. Hwy 84 interchange).",
+      "facts": [
+        "Crossed by a CSX mainline and the Riceboro Southern Railroad.",
+        "Highways: Interstate 95 plus U.S. routes 84 and 17.",
+        "Savannah/Hilton Head International Airport is 30 miles north; MidCoast Regional (general aviation, joint civilian/military) is just outside Hinesville.",
+        "Four major ports are within two-hour drives.",
+        "Truck reach from Tradeport East (11 hrs/day): most of the Southeast within 1 day; Midwest/Northeast within 2–3 days."
+      ],
+      "measures": [
+        { "label": "Interstate 95 exit serving Liberty County", "value": 76, "unit": "exit" },
+        { "label": "Distance to Savannah", "value": 30, "unit": "miles" },
+        { "label": "Distance to Jacksonville", "value": 100, "unit": "miles" }
+      ],
+      "provenance": { "source_page": "https://comegrow.global/transportation/", "source_image": "https://comegrow.global/wp-content/uploads/2021/05/I-95-transportation.jpg", "as_of": "2021" }
+    }
+  ],
+  "climate": [
+    {
+      "name": "Climate",
+      "summary": "Liberty County has a mild, semitropical coastal climate (one of six saltwater Georgia counties).",
+      "facts": [
+        "Mild winters and warm summers; it is rare for daily high temperatures to drop below 32°F; snowfall is rare.",
+        "Precipitation averages more than 50 inches per year; summer brings about 20 inches of rain; the dry season is winter."
+      ],
+      "measures": [
+        { "label": "Average spring low temperature", "value": 47, "unit": "°F" },
+        { "label": "Average spring high temperature", "value": 71, "unit": "°F" },
+        { "label": "Average summer low temperature", "value": 71, "unit": "°F" },
+        { "label": "Average summer high temperature", "value": 90, "unit": "°F" }
+      ],
+      "provenance": { "source_page": "https://comegrow.global/location-climate/", "as_of": "2024" }
+    }
+  ],
+  "permitting": [
+    {
+      "name": "Permitting",
+      "summary": "Local permitting process and timeline for industrial projects.",
+      "facts": [
+        "A typical project may require NPDES Construction/Stormwater, Land Disturbance/Site Development, and Building permits.",
+        "Permitting time is typically 60–90 days depending on size and complexity (permits issued by Liberty County).",
+        "NPDES/land-disturbance is managed by Georgia EPD: file a Notice of Intent at least 14 days prior to disturbance; disturbing more than 50 acres at one time requires advance permission."
+      ],
+      "measures": [],
+      "provenance": { "source_page": "https://comegrow.global/permitting/", "as_of": "2024" }
+    }
+  ],
+  "utilities": [
+    {
+      "name": "Utilities (water/sewer)",
+      "summary": "Industrial-park utility service in Liberty County.",
+      "facts": [
+        "Tradeport East, Tradeport West, and Midway Industrial Park are served by the LCDA; the City of Hinesville serves Walthourville Industrial Park and Hinesville Technology Park.",
+        "The LCDA is developing an expanded, modern wastewater system, including a water reclamation facility to serve the Tradeport East Business Center."
+      ],
+      "measures": [],
+      "provenance": { "source_page": "https://comegrow.global/utilities/", "as_of": "2025" }
+    }
+  ]
+}

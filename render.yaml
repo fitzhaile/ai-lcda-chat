@@ -28,7 +28,7 @@ services:
       - key: COMPOSER_MODE
         value: live           # real Claude answers — model set in lib/ai/anthropic.mjs (mock = no spend)
       - key: AI_BUDGET_USD
-        value: "10"           # hard spend cap enforced in code
+        value: "30"           # hard spend cap (USD) enforced in code; raise/lower in the Render env anytime
       - key: NODE_VERSION
         value: "20.19.5"
       # --- secrets: set each in the Render dashboard (Environment tab) ---
