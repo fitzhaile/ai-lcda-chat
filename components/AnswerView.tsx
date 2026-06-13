@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
 // @ts-ignore — JS module
-import { renderChart } from "@/lib/render/svg.mjs";
-// @ts-ignore — JS module
 import { formatValue } from "@/lib/render/format.mjs";
 import MapBlock from "./MapBlock";
 import ChoroplethBlock from "./ChoroplethBlock";
+import ChartExhibit from "./ChartExhibit";
 
 type Claim = { id: string; label: string; value: number | null; unit?: string };
 type Block = Record<string, any>;
@@ -120,6 +119,10 @@ export default function AnswerView({ result }: { result: Result }) {
             );
 
           if (b.type === "chart") {
+            // Resolve each point to its VERIFIED claim value here, server-side.
+            // ChartExhibit only ever receives these resolved values — it can
+            // restyle the chart (colors, axis text size) but never see or alter
+            // the underlying data.
             const points = (b.points || [])
               .map((p: any) => {
                 const c = byId.get(p.claim_id);
@@ -127,23 +130,8 @@ export default function AnswerView({ result }: { result: Result }) {
                 return { label: p.label, value: c?.value, unit: c?.unit, series: p.series, x_value: cx?.value, x_unit: cx?.unit };
               })
               .filter((p: any) => typeof p.value === "number");
-            const svg = renderChart({ chart_type: b.chart_type, points });
             exhibitNo++;
-            return (
-              <figure className="exhibit" key={i}>
-                <div className="exhibit__head">
-                  <div className="exhibit__title">{b.title}</div>
-                </div>
-                {svg ? (
-                  <div className="exhibit__body" dangerouslySetInnerHTML={{ __html: svg }} />
-                ) : (
-                  <div className="exhibit__body">
-                    <FallbackTable points={points} />
-                  </div>
-                )}
-                {null}
-              </figure>
-            );
+            return <ChartExhibit key={i} chartType={b.chart_type} title={b.title} points={points} />;
           }
 
           if (b.type === "map") {
@@ -233,26 +221,5 @@ export default function AnswerView({ result }: { result: Result }) {
         )}
       </div>
     </div>
-  );
-}
-
-function FallbackTable({ points }: { points: any[] }) {
-  return (
-    <table className="data-table">
-      <thead>
-        <tr>
-          <th>Item</th>
-          <th style={{ textAlign: "right" }}>Value</th>
-        </tr>
-      </thead>
-      <tbody>
-        {points.map((p, i) => (
-          <tr key={i}>
-            <td>{p.series ? `${p.label} — ${p.series}` : p.label}</td>
-            <td className="num">{formatValue(p.value, p.unit)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
   );
 }

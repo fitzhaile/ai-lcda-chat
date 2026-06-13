@@ -161,5 +161,12 @@ const barSpec = { chart_type: "bar", points: [{ label: "A", value: 1, unit: "$" 
 const a1 = renderChart(barSpec), a2 = renderChart(barSpec, {}), a3 = renderChart(barSpec, { palette: [], axisFontSize: 0 });
 assert(a1 === a2 && a2 === a3, "no / empty {} / invalid overrides render byte-identically to defaults");
 
+// Single-series recolor: a single bar reads palette[0], a single line reads palette[1].
+// The Format control sends palette = [color, color] for single-series, so both honor it.
+const barRecolor = renderChart(barSpec, { palette: ["#abc123", "#abc123"] });
+assert(barRecolor.includes('fill="#abc123"') && !/fill="var\(--c1\)"/.test(barRecolor), "single-series bar honors a palette override (no default --c1)");
+const lineRecolor = renderChart({ chart_type: "line", points: [{ label: "Y1", value: 4, unit: "%" }, { label: "Y2", value: 3, unit: "%" }] }, { palette: ["#abc123", "#def456"] });
+assert(lineRecolor.includes('stroke="#def456"') && !/stroke="var\(--c2\)"/.test(lineRecolor), "single-series line honors a palette override (no default --c2)");
+
 console.log(`\n${pass} passed, ${fail} failed${fail ? " — see ✗ lines above" : ""}`);
 process.exitCode = fail ? 1 : 0;

@@ -240,6 +240,32 @@ button { font-family: inherit; cursor: pointer; }
 .exhibit__svg { width: 100%; height: auto; display: block; }
 .exhibit__source { display: none; }
 
+/* Chart "Format" control — ephemeral, display-only color/axis restyling. Scoped
+   to chart exhibits via --tools so table/map heads keep their plain title row. */
+.exhibit__head--tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.fmt-btn {
+  flex: none; font-family: var(--font-mono), monospace; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--ink-3); background: var(--panel-2); border: 1px solid var(--line); border-radius: 7px; padding: 4px 10px;
+  transition: color 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+.fmt-btn:hover { color: var(--ink); border-color: var(--teal); }
+.fmt-btn--active { color: var(--teal-600); border-color: #bfe0d8; background: var(--teal-soft); }
+.fmt-panel {
+  margin: 0 15px 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--panel-2); display: flex; flex-wrap: wrap; gap: 14px 26px; align-items: flex-end;
+}
+.fmt-group { display: flex; flex-direction: column; gap: 8px; }
+.fmt-group__label { font-family: var(--font-mono), monospace; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
+.fmt-swatches { display: flex; flex-wrap: wrap; gap: 9px 16px; }
+.fmt-swatch { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ink-2); }
+.fmt-swatch__name { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fmt-swatch input[type="color"] { width: 24px; height: 24px; flex: none; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; cursor: pointer; }
+.fmt-axis { display: inline-flex; align-items: center; gap: 10px; }
+.fmt-axis input[type="range"] { width: 132px; accent-color: var(--teal); }
+.fmt-axis__val { font-family: var(--font-mono), monospace; font-size: 12px; color: var(--ink); min-width: 38px; }
+.fmt-reset { font-family: var(--font-mono), monospace; font-size: 11px; color: var(--ink-3); background: none; border: none; padding: 0; text-decoration: underline; }
+.fmt-reset:hover { color: var(--coral); }
+
 /* ---- Table -------------------------------------------------------------- */
 .data-table { width: 100%; border-collapse: collapse; font-size: 13.5px; background: var(--panel); }
 .data-table thead th { text-align: left; font-family: var(--font-mono), monospace; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); padding: 9px 16px; border-bottom: 1.5px solid var(--line); }
