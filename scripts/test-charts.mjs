@@ -140,5 +140,26 @@ const pl = renderChart({ chart_type: "polar", points: [
 assert(!!pl && (pl.match(/<path/g) || []).length === 3, "one wedge per category");
 assert(pl.includes("Category one") && pl.includes("1,200"), "legend carries labels and values");
 
+console.log("\n== style overrides (cosmetic; data unchanged) ==");
+const CUSTOM = ["#e11d48", "#16a34a", "#1d4ed8"];
+const mlBase = { chart_type: "line", points: [
+  { label: "Y1", value: 100, unit: "$", series: "Alpha County" }, { label: "Y2", value: 120, unit: "$", series: "Alpha County" },
+  { label: "Y1", value: 200, unit: "$", series: "Beta County" }, { label: "Y2", value: 220, unit: "$", series: "Beta County" },
+]};
+const mlOver = renderChart(mlBase, { palette: CUSTOM });
+assert(mlOver.includes("#e11d48") && mlOver.includes("#16a34a"), "custom palette colors the multi-series lines");
+assert(!/stroke="var\(--c1\)"/.test(mlOver), "default palette var() not used for series strokes when overridden");
+
+const axisOver = renderChart({ chart_type: "line", points: [{ label: "2021", value: 4, unit: "%" }, { label: "2022", value: 3, unit: "%" }] }, { axisFontSize: 16 });
+assert(axisOver.includes('font-size="16"'), "axisFontSize override applied to tick labels");
+assert(!/font-size="10.5"/.test(axisOver), "default 10.5 tick size fully replaced when overridden");
+
+const pieOver = renderChart({ chart_type: "pie", points: [{ label: "A", value: 30 }, { label: "B", value: 70 }] }, { palette: CUSTOM });
+assert(pieOver.includes("#e11d48") && pieOver.includes("#16a34a"), "custom palette colors pie slices");
+
+const barSpec = { chart_type: "bar", points: [{ label: "A", value: 1, unit: "$" }, { label: "B", value: 2, unit: "$" }] };
+const a1 = renderChart(barSpec), a2 = renderChart(barSpec, {}), a3 = renderChart(barSpec, { palette: [], axisFontSize: 0 });
+assert(a1 === a2 && a2 === a3, "no / empty {} / invalid overrides render byte-identically to defaults");
+
 console.log(`\n${pass} passed, ${fail} failed${fail ? " — see ✗ lines above" : ""}`);
 process.exitCode = fail ? 1 : 0;
