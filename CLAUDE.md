@@ -33,6 +33,7 @@ At the start of every session, explicitly read and follow the current CLAUDE.md 
 - Do not treat inspection, file reads, or code search as implicitly approved when I have asked for analysis-only behavior first.
 - Default behavior is: inspect only if explicitly allowed, then explain, propose, and wait.
 - After giving analysis or recommendations, stop and wait for a clear go-ahead before making changes.
+- Approval is per-ACTION and explicit for the action in front of you. A clause that authorizes one action does NOT authorize others in the same message, and approvals from earlier turns do NOT carry forward — momentum is not consent. If a message asks a question or requests analysis, answer and propose, then STOP: do not create, edit, run, or commit in response to it, even if another part of the same message approved something else.
 
 ## Completing work
 - When asked to fix a list of issues, create a task for **every** item before starting.
