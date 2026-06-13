@@ -40,4 +40,4 @@ you. This is the turnkey path; `render.yaml` already encodes the service + disk.
 ## Notes
 - The disk pins the service to one instance — correct for a single-operator tool.
 - To change the spend cap, edit `AI_BUDGET_USD` in the Render env (no redeploy of code).
-- Model is Claude Fable 5 ($10/$50 per MTok — set in `lib/ai/anthropic.mjs`, with its PRICING table, which must change together); keep the Anthropic balance funded. Note `render.yaml` ships `AI_BUDGET_USD="10"` — set the cap you actually want in the Render env.
+- Model is Claude Opus 4.8 ($5/$25 per MTok — set by the `MODEL` constant in `lib/ai/anthropic.mjs`; pricing is a per-model table keyed off the response's reported model, so switching models is a one-line `MODEL` change). Keep the Anthropic balance funded. Note `render.yaml` ships `AI_BUDGET_USD="10"` — set the cap you actually want in the Render env.

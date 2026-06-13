@@ -5,7 +5,7 @@ An AI question-and-answer app for the **Liberty County Development Authority** (
 **Guiding principle: accuracy over speed and cost.** The app refuses rather than fabricates, shows where every value came from, and makes data freshness and verification status visible.
 
 - **Sources of record (resolved policy):** external federal agencies (Census, BLS, BEA, EIA, HUD, …) lead for economic indicators and demographics; the internal LCDA dataset (scraped from [comegrow.global](https://comegrow.global/)) leads for LCDA-specific facts (sites, employers, incentives, logistics, contacts); LCDA's GIS is the system of record for property attributes. This split exists because a cross-check probe (`scripts/crosscheck-census.mjs`) found LCDA's uncited marketing figures drift 6–18% from agency values (June 2026 run: per-capita income −14.2%, median home value +6.2%, GDP −17.7%).
-- **AI model:** Claude Fable 5 (set in `lib/ai/anthropic.mjs`; used server-side; live spend capped by `AI_BUDGET_USD`).
+- **AI model:** Claude Opus 4.8 (set in `lib/ai/anthropic.mjs`; used server-side; live spend capped by `AI_BUDGET_USD`).
 
 > This README documents only what is built today. See "Roadmap" for what is planned but not yet implemented.
 
