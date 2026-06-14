@@ -78,6 +78,8 @@ export default function ChartExhibit({
 }) {
   const [open, setOpen] = useState(false);
   const [style, setStyle] = useState<Style>(savedStyle || {});
+  // Hover tooltip (always on, including the read-only share view). null = hidden.
+  const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null);
   // Default palette hexes from the page's CSS vars (--c1..--c6), client-side only.
   // Seeds the pickers and fills slots the user hasn't touched.
   const [seeds, setSeeds] = useState<string[] | null>(null);
@@ -147,6 +149,19 @@ export default function ChartExhibit({
 
   const setKey = (key: keyof Style, v: number | boolean) => setStyle((prev) => prune({ ...prev, [key]: v }));
   const reset = () => setStyle({});
+
+  // Show a styled tooltip when the pointer is over a tagged data point (the
+  // renderer marks each with data-tip). Coordinates are relative to the plot host.
+  const onPointerMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const hit = (e.target as Element).closest("[data-tip]");
+    const text = hit?.getAttribute("data-tip");
+    if (!text) {
+      if (tip) setTip(null);
+      return;
+    }
+    const r = e.currentTarget.getBoundingClientRect();
+    setTip({ text, x: e.clientX - r.left, y: e.clientY - r.top });
+  };
 
   return (
     <figure className="exhibit">
@@ -243,7 +258,14 @@ export default function ChartExhibit({
       ) : null}
 
       {svg ? (
-        <div className="exhibit__body" dangerouslySetInnerHTML={{ __html: svg }} />
+        <div className="exhibit__body chart-host" onMouseMove={onPointerMove} onMouseLeave={() => setTip(null)}>
+          <div dangerouslySetInnerHTML={{ __html: svg }} />
+          {tip ? (
+            <div className="chart-tip" style={{ left: tip.x, top: tip.y }}>
+              {tip.text}
+            </div>
+          ) : null}
+        </div>
       ) : (
         <div className="exhibit__body">
           <table className="data-table">

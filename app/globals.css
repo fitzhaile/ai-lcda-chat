@@ -240,6 +240,19 @@ button { font-family: inherit; cursor: pointer; }
 .exhibit__svg { width: 100%; height: auto; display: block; }
 .exhibit__source { display: none; }
 
+/* Hover tooltip: a small dark chip showing a data point's value. The plot host is
+   the positioning context; the chip floats just above the cursor and never eats
+   pointer events (so moving across points keeps updating it). */
+.chart-host { position: relative; }
+.chart-tip {
+  position: absolute; z-index: 6; pointer-events: none;
+  transform: translate(-50%, calc(-100% - 10px));
+  background: var(--ink); color: #fff;
+  font-family: var(--font-mono), monospace; font-size: 11.5px; line-height: 1.3;
+  padding: 5px 9px; border-radius: 7px; white-space: nowrap; max-width: 280px;
+  box-shadow: var(--shadow-pop);
+}
+
 /* Chart "Format" control — ephemeral, display-only color/axis restyling. Scoped
    to chart exhibits via --tools so table/map heads keep their plain title row. */
 .exhibit__head--tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; }

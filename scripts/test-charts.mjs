@@ -42,7 +42,7 @@ const pts2 = [
 const ml = renderChart({ chart_type: "line", points: pts2 });
 assert(count(ml, /<path[^>]*stroke="var\(--c1\)"/g) === 1 && count(ml, /<path[^>]*stroke="var\(--c2\)"/g) === 1, "two series → two line paths in palette order");
 assert(ml.includes("Alpha County") && ml.includes("Beta County"), "legend shows both series names");
-assert(count(ml, /<circle/g) === 6, "a marker per point (6)");
+assert(count(ml, /<circle[^>]*r="3\.4"/g) === 6, "a visible marker per point (6)");
 
 console.log("\n== multi-series line with a data gap ==");
 const gap = renderChart({ chart_type: "line", points: [
@@ -116,7 +116,7 @@ const sc = renderChart({ chart_type: "scatter", points: [
   { label: "Beta County", value: 200, unit: "$", x_value: 5000, x_unit: "" },
   { label: "Gamma County", value: 300, unit: "$", x_value: 2000, x_unit: "" },
 ]});
-assert(!!sc && (sc.match(/<circle/g) || []).length === 3, "one dot per place");
+assert(!!sc && count(sc, /<circle[^>]*r="5"/g) === 3, "one visible dot per place");
 assert(sc.includes("Alpha County") && sc.includes("Beta County") && sc.includes("Gamma County"), "dots are labeled with place names");
 const scNoX = renderChart({ chart_type: "scatter", points: [{ label: "Alpha County", value: 100, unit: "$" }] });
 assert(scNoX === null, "scatter without x values falls back to a table");
@@ -190,6 +190,22 @@ const barBase = { chart_type: "bar", points: [{ label: "A", value: 1, unit: "$" 
 assert(renderChart(barBase, { barThickness: 1 }) === renderChart(barBase), "barThickness:1 is byte-identical to the default");
 const thick = renderChart(barBase, { barThickness: 2 });
 assert(thick.includes('height="36"') && !renderChart(barBase).includes('height="36"'), "barThickness:2 doubles bar height (18→36)");
+
+console.log("\n== hover tooltips (data-tip on every data point) ==");
+const tipBar = renderChart({ chart_type: "bar", points: [{ label: "Alpha County", value: 100, unit: "$" }, { label: "Beta County", value: 200, unit: "$" }] });
+assert(count(tipBar, /data-tip=/g) === 2 && tipBar.includes("Alpha County — $100"), "each bar carries a data-tip with label + exact value");
+const tipLine = renderChart({ chart_type: "line", points: [{ label: "2021", value: 4, unit: "%" }, { label: "2022", value: 3, unit: "%" }] });
+assert(count(tipLine, /class="pt"/g) === 2 && count(tipLine, /data-tip=/g) === 2 && tipLine.includes("2021 — 4%"), "single line: one hover hit-target per point with its value");
+assert(count(ml, /data-tip=/g) === 6 && ml.includes("Alpha County · Y1 — $100"), "multi-line tips read series · category — value");
+const tipGrouped = renderChart({ chart_type: "bar", points: [
+  { label: "Metric one", value: 100, unit: "$", series: "Alpha" }, { label: "Metric one", value: 200, unit: "$", series: "Beta" },
+] });
+assert(tipGrouped.includes("Alpha · Metric one — $100"), "grouped-bar tips read series · group — value");
+const tipPie = renderChart({ chart_type: "pie", points: [{ label: "A", value: 30 }, { label: "B", value: 70 }] });
+assert(count(tipPie, /data-tip=/g) === 2 && tipPie.includes("B — 70 (70%)"), "pie slices carry value + percent tips");
+assert(count(sc, /data-tip=/g) === 3 && sc.includes("Alpha County — $100 (x 1,000)"), "scatter tips include both x and y");
+const tipPolar = renderChart({ chart_type: "polar", points: [{ label: "Cat one", value: 1200, unit: "jobs" }, { label: "Cat two", value: 2600, unit: "jobs" }, { label: "Cat three", value: 3100, unit: "jobs" }] });
+assert(count(tipPolar, /data-tip=/g) === 3 && tipPolar.includes("Cat one — 1,200 jobs"), "polar wedges carry value tips");
 
 console.log(`\n${pass} passed, ${fail} failed${fail ? " — see ✗ lines above" : ""}`);
 process.exitCode = fail ? 1 : 0;
