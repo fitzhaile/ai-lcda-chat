@@ -84,6 +84,7 @@ export default function ChartExhibit({
   // Seeds the pickers and fills slots the user hasn't touched.
   const [seeds, setSeeds] = useState<string[] | null>(null);
   const mounted = useRef(false);
+  const hostRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const root = getComputedStyle(document.documentElement);
@@ -150,18 +151,46 @@ export default function ChartExhibit({
   const setKey = (key: keyof Style, v: number | boolean) => setStyle((prev) => prune({ ...prev, [key]: v }));
   const reset = () => setStyle({});
 
-  // Show a styled tooltip when the pointer is over a tagged data point (the
-  // renderer marks each with data-tip). Coordinates are relative to the plot host.
-  const onPointerMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const hit = (e.target as Element).closest("[data-tip]");
-    const text = hit?.getAttribute("data-tip");
+  // Show the tooltip for whatever tagged data point is at (clientX, clientY), or
+  // clear it if there's none there. Shared by hover (mouse) and tap (touch). The
+  // renderer marks each point with data-tip; coordinates are relative to the host.
+  const showTipAt = (target: Element | null, clientX: number, clientY: number) => {
+    const host = hostRef.current;
+    if (!host) return;
+    const text = target?.closest("[data-tip]")?.getAttribute("data-tip");
     if (!text) {
-      if (tip) setTip(null);
+      setTip((cur) => (cur ? null : cur)); // clear if showing; no-op render otherwise
       return;
     }
-    const r = e.currentTarget.getBoundingClientRect();
-    setTip({ text, x: e.clientX - r.left, y: e.clientY - r.top });
+    const r = host.getBoundingClientRect();
+    setTip({ text, x: clientX - r.left, y: clientY - r.top });
   };
+
+  // Desktop: hover moves the tooltip, leaving the chart hides it.
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse") return; // touch/pen handled on tap, not drag
+    showTipAt(e.target as Element, e.clientX, e.clientY);
+  };
+  const onPointerLeave = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "mouse") setTip(null); // a touch "leave" fires on lift — don't hide the tapped tip
+  };
+  // Mobile/pen: tap a data point to show its value; tap empty chart area to clear.
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "mouse") return;
+    showTipAt(e.target as Element, e.clientX, e.clientY);
+  };
+  // If a scroll gesture starts on a point, drop the tip instead of leaving it stuck.
+  const onPointerCancel = () => setTip(null);
+
+  // A tap anywhere outside this chart dismisses a (touch-shown) tooltip.
+  useEffect(() => {
+    if (!tip) return;
+    const onDocDown = (e: Event) => {
+      if (hostRef.current && !hostRef.current.contains(e.target as Node)) setTip(null);
+    };
+    document.addEventListener("pointerdown", onDocDown, { passive: true });
+    return () => document.removeEventListener("pointerdown", onDocDown);
+  }, [tip]);
 
   return (
     <figure className="exhibit">
@@ -258,7 +287,14 @@ export default function ChartExhibit({
       ) : null}
 
       {svg ? (
-        <div className="exhibit__body chart-host" onMouseMove={onPointerMove} onMouseLeave={() => setTip(null)}>
+        <div
+          ref={hostRef}
+          className="exhibit__body chart-host"
+          onPointerMove={onPointerMove}
+          onPointerLeave={onPointerLeave}
+          onPointerDown={onPointerDown}
+          onPointerCancel={onPointerCancel}
+        >
           <div dangerouslySetInnerHTML={{ __html: svg }} />
           {tip ? (
             <div className="chart-tip" style={{ left: tip.x, top: tip.y }}>
