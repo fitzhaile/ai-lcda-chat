@@ -4,7 +4,9 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import AnswerView from "./AnswerView";
 
 type ChatSummary = { id: string; title: string; share_id: string; updated_at: string };
-type Msg = { role: "user" | "assistant"; content: any };
+// id + styles are present for persisted assistant messages; styles maps a chart's
+// block index to its saved cosmetic styling.
+type Msg = { role: "user" | "assistant"; content: any; id?: string; styles?: Record<number, any> };
 
 const EXAMPLES = [
   "What are the major employers in Liberty County?",
@@ -83,7 +85,7 @@ export default function ChatApp() {
       if (!r.ok) return;
       const d = await r.json();
       setActiveId(id);
-      setMessages((d.chat.messages || []).map((m: any) => ({ role: m.role, content: m.content })));
+      setMessages((d.chat.messages || []).map((m: any) => ({ role: m.role, content: m.content, id: m.id, styles: m.chart_styles })));
       setStatus("");
     } catch {
       /* ignore */
@@ -133,7 +135,7 @@ export default function ChatApp() {
           if (ev.type === "chat") setActiveId(ev.chatId);
           else if (ev.type === "status") setStatus(ev.text);
           else if (ev.type === "answer") {
-            setMessages((m) => [...m, { role: "assistant", content: ev.answer }]);
+            setMessages((m) => [...m, { role: "assistant", content: ev.answer, id: ev.messageId }]);
             setStatus("");
           } else if (ev.type === "error") {
             setMessages((m) => [...m, { role: "assistant", content: errorAnswer(ev.text) }]);
@@ -231,7 +233,7 @@ export default function ChatApp() {
                     </div>
                   ) : (
                     <div className="msg" key={i}>
-                      <AnswerView result={m.content} />
+                      <AnswerView result={m.content} messageId={m.id} chartStyles={m.styles} editable />
                     </div>
                   ),
                 )}

@@ -39,7 +39,9 @@ export default async function SharePage({ params }: { params: Promise<{ shareId:
             </div>
           ) : (
             <div className="msg" key={i}>
-              <AnswerView result={m.content} />
+              {/* Read-only: show the owner's saved chart styling, but no editable
+                  Format control (editable={false}) so viewers can't change it. */}
+              <AnswerView result={m.content} messageId={m.id} chartStyles={m.chart_styles} editable={false} />
             </div>
           ),
         )}

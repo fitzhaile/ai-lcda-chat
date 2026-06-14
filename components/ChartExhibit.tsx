@@ -1,54 +1,87 @@
 "use client";
 
-// Client-side chart exhibit with an EPHEMERAL "Format" control. The chart itself
-// is rendered by the same pure renderer the server uses (lib/render/svg.mjs), so
-// what you see is identical to the server output until you change something here.
+// Chart exhibit with a "Format" control that restyles a chart and PERSISTS the
+// styling. The chart is rendered by the same pure renderer the server uses
+// (lib/render/svg.mjs), so it's identical to the server output for a given style.
 //
-// What the Format control can change is COSMETIC ONLY — series/slice colors and
-// the axis tick-label size. It never touches the data: `points` arrive already
-// resolved from verified claims (AnswerView maps them), and the overrides we pass
-// to renderChart only restyle. There is no persistence — a reload returns the
-// chart to its default styling. This keeps the accuracy guarantee untouched: the
-// verifier gate runs on the answer, not on these display tweaks.
+// What the control changes is COSMETIC ONLY — series/slice/bar colors, per-axis
+// text size, multi-color bars, and bar thickness. It never touches the data:
+// `points` arrive already resolved from verified claims (AnswerView maps them),
+// and the overrides only restyle. The accuracy guarantee is therefore untouched —
+// the verifier gate runs on the answer, not on these display tweaks.
+//
+// Persistence: when `editable` and a `messageId` are present, changes are saved
+// (debounced) to /api/chart-style, keyed by (messageId, blockIndex). Reset clears
+// the saved styling. The read-only share view passes editable=false: it still
+// renders the owner's saved styling but shows no control, so viewers can't change
+// it. Initial state is exactly `savedStyle`, so the server render and the first
+// client render match (no hydration mismatch).
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 // @ts-ignore — JS module (browser-safe: no Node APIs)
 import { renderChart } from "@/lib/render/svg.mjs";
 // @ts-ignore — JS module
 import { formatValue } from "@/lib/render/format.mjs";
 
 type Point = { label: string; value: number; unit?: string; series?: string; x_value?: number; x_unit?: string };
+type Style = {
+  palette?: string[];
+  xAxisFontSize?: number;
+  yAxisFontSize?: number;
+  multiColorBars?: boolean;
+  barThickness?: number;
+};
 
-const DEFAULT_AXIS = 10.5; // mirrors DEFAULT_THEME.axisSize in lib/render/svg.mjs
-const AXIS_MIN = 8;
-const AXIS_MAX = 18;
-const AXES_CHARTS = new Set(["bar", "line", "scatter"]); // only these draw axis ticks that honor axisFontSize
+const X_DEFAULT = 10.5; // bottom-axis tick size across charts (mirrors renderer defaults)
+const BAR_Y_DEFAULT = 12.5; // a bar chart's left labels are category names (12.5); other charts' left ticks are 10.5
+const AXIS_MIN = 8, AXIS_MAX = 18, AXIS_STEP = 0.5;
+const THICK_MIN = 0.5, THICK_MAX = 2, THICK_STEP = 0.1;
+const AXES_CHARTS = new Set(["bar", "line", "scatter"]); // charts whose tick labels honor the axis-size controls
 
-// Which color "slots" the renderer reads, in palette order — mirrors the logic in
-// lib/render/svg.mjs so each picker maps to exactly the color that chart actually
-// uses: 2+ series → one color per series; pie/doughnut/polar → one per positive
-// slice (in render order); a lone bar → palette[0]; a lone line → palette[1].
-// Single-series scatter/radar keep a fixed accent and expose no color pickers.
-function colorSlots(chartType: string, points: Point[]): { label: string; index: number }[] {
-  const series = [...new Set(points.map((p) => p.series).filter((s): s is string => typeof s === "string" && !!s))];
+function distinctSeries(points: Point[]): string[] {
+  return [...new Set(points.map((p) => p.series).filter((s): s is string => typeof s === "string" && !!s))];
+}
+
+// Which color "slots" the renderer reads, in palette order — mirrors lib/render/svg.mjs.
+// 2+ series → one per series; pie/doughnut/polar → one per positive slice; a lone
+// line → palette[1]; a lone bar → palette[0], unless "multi-color bars" is on, in
+// which case each bar is its own slot (indexed by data order, matching the renderer).
+function colorSlots(chartType: string, points: Point[], multiColorBars: boolean): { label: string; index: number }[] {
+  const series = distinctSeries(points);
   if (chartType === "pie" || chartType === "doughnut" || chartType === "polar") {
     return points.filter((p) => typeof p.value === "number" && p.value > 0).map((p, i) => ({ label: p.label, index: i }));
   }
   if (series.length >= 2) return series.map((s, i) => ({ label: s, index: i }));
   if (chartType === "line") return [{ label: "Line color", index: 1 }];
-  if (chartType === "bar") return [{ label: "Bar color", index: 0 }];
+  if (chartType === "bar") {
+    return multiColorBars ? points.map((p, i) => ({ label: p.label, index: i })) : [{ label: "Bar color", index: 0 }];
+  }
   return [];
 }
 
-export default function ChartExhibit({ chartType, title, points }: { chartType: string; title: string; points: Point[] }) {
+export default function ChartExhibit({
+  chartType,
+  title,
+  points,
+  messageId,
+  blockIndex,
+  savedStyle,
+  editable = true,
+}: {
+  chartType: string;
+  title: string;
+  points: Point[];
+  messageId?: string;
+  blockIndex: number;
+  savedStyle?: Style;
+  editable?: boolean;
+}) {
   const [open, setOpen] = useState(false);
-  // Sparse, ephemeral overrides keyed by palette index; axis size null = default.
-  const [colors, setColors] = useState<Record<number, string>>({});
-  const [axisSize, setAxisSize] = useState<number | null>(null);
-  // Default palette hexes resolved from the page's CSS vars (--c1..--c6), client-
-  // side only. Used to seed the pickers AND to fill the slots the user hasn't
-  // touched, so changing one color doesn't blank out the others.
+  const [style, setStyle] = useState<Style>(savedStyle || {});
+  // Default palette hexes from the page's CSS vars (--c1..--c6), client-side only.
+  // Seeds the pickers and fills slots the user hasn't touched.
   const [seeds, setSeeds] = useState<string[] | null>(null);
+  const mounted = useRef(false);
 
   useEffect(() => {
     const root = getComputedStyle(document.documentElement);
@@ -56,26 +89,64 @@ export default function ChartExhibit({ chartType, title, points }: { chartType: 
     setSeeds([read("--c1"), read("--c2"), read("--c3"), read("--c4"), read("--c5"), read("--c6")]);
   }, []);
 
-  const slots = colorSlots(chartType, points);
+  // Persist style changes (debounced). Skips the initial mount so loading a saved
+  // style doesn't immediately re-save it. Only saves when editable + messageId.
+  useEffect(() => {
+    if (!mounted.current) {
+      mounted.current = true;
+      return;
+    }
+    if (!editable || !messageId) return;
+    const t = setTimeout(() => {
+      fetch("/api/chart-style", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messageId, blockIndex, style }),
+      }).catch(() => {
+        /* styling is cosmetic — a failed save is not worth interrupting the user */
+      });
+    }, 500);
+    return () => clearTimeout(t);
+  }, [style, editable, messageId, blockIndex]);
+
+  const series = distinctSeries(points);
+  const isBar = chartType === "bar";
+  const singleBar = isBar && series.length < 2;
   const hasAxis = AXES_CHARTS.has(chartType);
-  const hasColorOverride = Object.keys(colors).length > 0;
+  const yDefault = isBar ? BAR_Y_DEFAULT : X_DEFAULT;
+  const slots = colorSlots(chartType, points, !!style.multiColorBars);
 
-  // Build the overrides object. Empty {} when nothing is changed → byte-identical
-  // to the server render (no hydration mismatch, same var()-based SVG).
-  const overrides: { palette?: string[]; axisFontSize?: number } = {};
-  if (hasColorOverride && seeds) {
-    const maxIndex = Math.max(...slots.map((s) => s.index), ...Object.keys(colors).map(Number));
-    const palette: string[] = [];
-    for (let i = 0; i <= maxIndex; i++) palette[i] = colors[i] ?? seeds[i % seeds.length];
-    overrides.palette = palette;
-  }
-  if (axisSize != null) overrides.axisFontSize = axisSize;
+  const svg: string | null = renderChart({ chart_type: chartType, points }, style);
+  const hasControls = slots.length > 0 || hasAxis || isBar;
+  const canFormat = !!svg && hasControls && editable;
+  const dirty = Object.keys(style).length > 0;
 
-  const svg: string | null = renderChart({ chart_type: chartType, points }, overrides);
-  const canFormat = !!svg && (slots.length > 0 || hasAxis);
-  const dirty = hasColorOverride || axisSize != null;
+  const seedAt = (i: number) => (seeds ? seeds[i % seeds.length] : "#000000");
+  const swatchValue = (i: number) => style.palette?.[i] ?? seedAt(i);
 
-  const swatchValue = (index: number) => colors[index] ?? (seeds ? seeds[index % seeds.length] : "#000000");
+  // Drop keys that equal their default so the saved style stays minimal and "dirty"
+  // (and thus Reset's visibility) stays accurate. An empty style clears the row.
+  const prune = (s: Style): Style => {
+    const out: Style = { ...s };
+    if (out.multiColorBars === false) delete out.multiColorBars;
+    if (out.barThickness === 1) delete out.barThickness;
+    if (out.xAxisFontSize === X_DEFAULT) delete out.xAxisFontSize;
+    if (out.yAxisFontSize === yDefault) delete out.yAxisFontSize;
+    if (Array.isArray(out.palette) && out.palette.length === 0) delete out.palette;
+    return out;
+  };
+
+  const setColor = (index: number, color: string) =>
+    setStyle((prev) => {
+      const upto = Math.max(index, prev.palette ? prev.palette.length - 1 : 0, slots.length ? Math.max(...slots.map((s) => s.index)) : 0);
+      const pal: string[] = [];
+      for (let i = 0; i <= upto; i++) pal[i] = prev.palette?.[i] ?? seedAt(i);
+      pal[index] = color;
+      return prune({ ...prev, palette: pal });
+    });
+
+  const setKey = (key: keyof Style, v: number | boolean) => setStyle((prev) => prune({ ...prev, [key]: v }));
+  const reset = () => setStyle({});
 
   return (
     <figure className="exhibit">
@@ -87,7 +158,7 @@ export default function ChartExhibit({ chartType, title, points }: { chartType: 
             className={`fmt-btn${open ? " fmt-btn--active" : ""}`}
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
-            title="Change colors and axis text size (display only — not saved)"
+            title="Change colors, axis text size, and bar style — saved with this chart"
           >
             Format
           </button>
@@ -99,17 +170,36 @@ export default function ChartExhibit({ chartType, title, points }: { chartType: 
           {slots.length > 0 ? (
             <div className="fmt-group">
               <span className="fmt-group__label">Colors</span>
+              {singleBar ? (
+                <label className="fmt-check">
+                  <input type="checkbox" checked={!!style.multiColorBars} onChange={(e) => setKey("multiColorBars", e.target.checked)} />
+                  <span>Multi-color bars</span>
+                </label>
+              ) : null}
               <div className="fmt-swatches">
                 {slots.map((s) => (
                   <label className="fmt-swatch" key={s.index} title={s.label}>
-                    <input
-                      type="color"
-                      value={swatchValue(s.index)}
-                      onChange={(e) => setColors((prev) => ({ ...prev, [s.index]: e.target.value }))}
-                    />
+                    <input type="color" value={swatchValue(s.index)} onChange={(e) => setColor(s.index, e.target.value)} />
                     <span className="fmt-swatch__name">{s.label}</span>
                   </label>
                 ))}
+              </div>
+            </div>
+          ) : null}
+
+          {isBar ? (
+            <div className="fmt-group">
+              <span className="fmt-group__label">Bar thickness</span>
+              <div className="fmt-axis">
+                <input
+                  type="range"
+                  min={THICK_MIN}
+                  max={THICK_MAX}
+                  step={THICK_STEP}
+                  value={style.barThickness ?? 1}
+                  onChange={(e) => setKey("barThickness", Number(e.target.value))}
+                />
+                <span className="fmt-axis__val">{(style.barThickness ?? 1).toFixed(1)}×</span>
               </div>
             </div>
           ) : null}
@@ -118,28 +208,34 @@ export default function ChartExhibit({ chartType, title, points }: { chartType: 
             <div className="fmt-group">
               <span className="fmt-group__label">Axis text size</span>
               <div className="fmt-axis">
+                <span className="fmt-axis__tag">X</span>
                 <input
                   type="range"
                   min={AXIS_MIN}
                   max={AXIS_MAX}
-                  step={0.5}
-                  value={axisSize ?? DEFAULT_AXIS}
-                  onChange={(e) => setAxisSize(Number(e.target.value))}
+                  step={AXIS_STEP}
+                  value={style.xAxisFontSize ?? X_DEFAULT}
+                  onChange={(e) => setKey("xAxisFontSize", Number(e.target.value))}
                 />
-                <span className="fmt-axis__val">{(axisSize ?? DEFAULT_AXIS).toFixed(1)}px</span>
+                <span className="fmt-axis__val">{(style.xAxisFontSize ?? X_DEFAULT).toFixed(1)}px</span>
+              </div>
+              <div className="fmt-axis">
+                <span className="fmt-axis__tag">Y</span>
+                <input
+                  type="range"
+                  min={AXIS_MIN}
+                  max={AXIS_MAX}
+                  step={AXIS_STEP}
+                  value={style.yAxisFontSize ?? yDefault}
+                  onChange={(e) => setKey("yAxisFontSize", Number(e.target.value))}
+                />
+                <span className="fmt-axis__val">{(style.yAxisFontSize ?? yDefault).toFixed(1)}px</span>
               </div>
             </div>
           ) : null}
 
           {dirty ? (
-            <button
-              type="button"
-              className="fmt-reset"
-              onClick={() => {
-                setColors({});
-                setAxisSize(null);
-              }}
-            >
+            <button type="button" className="fmt-reset" onClick={reset}>
               Reset
             </button>
           ) : null}

@@ -46,7 +46,19 @@ function resolveTokens(text: string, byId: Map<string, Claim>): ReactNode[] {
   return nodes;
 }
 
-export default function AnswerView({ result }: { result: Result }) {
+export default function AnswerView({
+  result,
+  messageId,
+  chartStyles,
+  editable = true,
+}: {
+  result: Result;
+  // messageId + chartStyles enable persisted chart styling (charts are keyed by
+  // messageId + block index). editable=false (share view) hides the Format control.
+  messageId?: string;
+  chartStyles?: Record<number, any>;
+  editable?: boolean;
+}) {
   const ans = result.answer; // null = refusal: regenerated 3x, nothing verified
   const byId = new Map<string, Claim>((ans?.claims || []).map((c) => [c.id, c]));
   let exhibitNo = 0;
@@ -131,7 +143,18 @@ export default function AnswerView({ result }: { result: Result }) {
               })
               .filter((p: any) => typeof p.value === "number");
             exhibitNo++;
-            return <ChartExhibit key={i} chartType={b.chart_type} title={b.title} points={points} />;
+            return (
+              <ChartExhibit
+                key={i}
+                chartType={b.chart_type}
+                title={b.title}
+                points={points}
+                messageId={messageId}
+                blockIndex={i}
+                savedStyle={chartStyles?.[i]}
+                editable={editable}
+              />
+            );
           }
 
           if (b.type === "map") {

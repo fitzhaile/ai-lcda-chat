@@ -111,9 +111,11 @@ export async function POST(req: NextRequest) {
           status("Answering with the mock composer…", "step");
           result = await (answerQuestion as any)(question, { compose: getComposer(), log: streamLog });
         }
-        addAnswerMessage(chat.id, result);
+        const saved = addAnswerMessage(chat.id, result);
 
-        send({ type: "answer", answer: result });
+        // Include the message id so the client can persist chart styling on this
+        // brand-new answer without waiting for a reload (charts are keyed by it).
+        send({ type: "answer", answer: result, messageId: saved.id });
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         send({ type: "error", text: `The answer engine hit a problem: ${msg}` });

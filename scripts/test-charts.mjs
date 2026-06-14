@@ -168,5 +168,28 @@ assert(barRecolor.includes('fill="#abc123"') && !/fill="var\(--c1\)"/.test(barRe
 const lineRecolor = renderChart({ chart_type: "line", points: [{ label: "Y1", value: 4, unit: "%" }, { label: "Y2", value: 3, unit: "%" }] }, { palette: ["#abc123", "#def456"] });
 assert(lineRecolor.includes('stroke="#def456"') && !/stroke="var\(--c2\)"/.test(lineRecolor), "single-series line honors a palette override (no default --c2)");
 
+console.log("\n== per-axis font size (X and Y independent) ==");
+const lineAxis = { chart_type: "line", points: [{ label: "2021", value: 4, unit: "%" }, { label: "2022", value: 3, unit: "%" }] };
+const yOnly = renderChart(lineAxis, { yAxisFontSize: 20 });
+assert(yOnly.includes('font-size="20"') && yOnly.includes('font-size="10.5"'), "yAxisFontSize resizes left ticks only; x labels stay default 10.5");
+const xOnly = renderChart(lineAxis, { xAxisFontSize: 20 });
+assert(xOnly.includes('font-size="20"') && xOnly.includes('font-size="10.5"'), "xAxisFontSize resizes bottom labels only; y ticks stay default 10.5");
+const bothAx = renderChart(lineAxis, { axisFontSize: 20 });
+assert(bothAx.includes('font-size="20"') && !bothAx.includes('font-size="10.5"'), "axisFontSize (back-compat alias) resizes BOTH axes");
+
+console.log("\n== multi-color bars (single-series) ==");
+const mcBar = renderChart({ chart_type: "bar", points: [
+  { label: "A", value: 100, unit: "$" }, { label: "B", value: 200, unit: "$" }, { label: "C", value: 150, unit: "$" },
+] }, { multiColorBars: true });
+assert(mcBar.includes('fill="var(--c1)"') && mcBar.includes('fill="var(--c2)"') && mcBar.includes('fill="var(--c3)"'), "multiColorBars cycles the palette across single-series bars");
+const mcCustom = renderChart({ chart_type: "bar", points: [{ label: "A", value: 1, unit: "$" }, { label: "B", value: 2, unit: "$" }] }, { multiColorBars: true, palette: ["#111111", "#222222"] });
+assert(mcCustom.includes('fill="#111111"') && mcCustom.includes('fill="#222222"'), "multiColorBars honors a custom palette");
+
+console.log("\n== bar thickness ==");
+const barBase = { chart_type: "bar", points: [{ label: "A", value: 1, unit: "$" }, { label: "B", value: 2, unit: "$" }] };
+assert(renderChart(barBase, { barThickness: 1 }) === renderChart(barBase), "barThickness:1 is byte-identical to the default");
+const thick = renderChart(barBase, { barThickness: 2 });
+assert(thick.includes('height="36"') && !renderChart(barBase).includes('height="36"'), "barThickness:2 doubles bar height (18→36)");
+
 console.log(`\n${pass} passed, ${fail} failed${fail ? " — see ✗ lines above" : ""}`);
 process.exitCode = fail ? 1 : 0;
