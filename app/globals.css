@@ -258,7 +258,10 @@ button { font-family: inherit; cursor: pointer; }
 
 /* Chart "Format" control — ephemeral, display-only color/axis restyling. Scoped
    to chart exhibits via --tools so table/map heads keep their plain title row. */
-.exhibit__head--tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.exhibit__head--tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.exhibit__head--tools .exhibit__title { flex: 1 1 auto; min-width: 0; }
+.exhibit__actions { display: flex; align-items: center; gap: 6px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
+.exhibit__note { font-family: var(--font-mono), monospace; font-size: 11px; color: var(--coral); }
 .fmt-btn {
   flex: none; font-family: var(--font-mono), monospace; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase;
   color: var(--ink-3); background: var(--panel-2); border: 1px solid var(--line); border-radius: 7px; padding: 4px 10px;

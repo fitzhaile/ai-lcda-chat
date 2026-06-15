@@ -22,6 +22,8 @@ import { useEffect, useRef, useState } from "react";
 import { renderChart } from "@/lib/render/svg.mjs";
 // @ts-ignore — JS module
 import { formatValue } from "@/lib/render/format.mjs";
+// @ts-ignore — JS module (browser-safe export helpers; no external deps)
+import { chartToCSV, chartSvgToPngBlob, downloadBlob, safeFilename } from "@/lib/export/chart-export.mjs";
 
 type Point = { label: string; value: number; unit?: string; series?: string; x_value?: number; x_unit?: string };
 type Style = {
@@ -80,6 +82,8 @@ export default function ChartExhibit({
   const [style, setStyle] = useState<Style>(savedStyle || {});
   // Hover tooltip (always on, including the read-only share view). null = hidden.
   const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null);
+  // Transient export feedback (only shown on failure; success is the download itself).
+  const [note, setNote] = useState("");
   // Default palette hexes from the page's CSS vars (--c1..--c6), client-side only.
   // Seeds the pickers and fills slots the user hasn't touched.
   const [seeds, setSeeds] = useState<string[] | null>(null);
@@ -151,6 +155,34 @@ export default function ChartExhibit({
   const setKey = (key: keyof Style, v: number | boolean) => setStyle((prev) => prune({ ...prev, [key]: v }));
   const reset = () => setStyle({});
 
+  // Export is a read affordance (available in the share view too). CSV is the data;
+  // PNG is the rendered chart. Both reuse already-verified values — nothing is
+  // re-derived. Failures surface a brief plain-English note (and log for the operator).
+  const flashNote = (msg: string) => {
+    setNote(msg);
+    window.setTimeout(() => setNote(""), 4000);
+  };
+  const exportCSV = () => {
+    try {
+      const csv = chartToCSV(points);
+      // Lead with a UTF-8 BOM so Excel reads non-ASCII labels correctly.
+      downloadBlob(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }), safeFilename(title, "csv"));
+    } catch (e) {
+      console.error("[export] CSV failed:", e);
+      flashNote("Couldn’t export CSV.");
+    }
+  };
+  const exportPNG = async () => {
+    const svgEl = hostRef.current?.querySelector("svg.exhibit__svg");
+    if (!svgEl) return;
+    try {
+      downloadBlob(await chartSvgToPngBlob(svgEl, { title }), safeFilename(title, "png"));
+    } catch (e) {
+      console.error("[export] PNG failed:", e);
+      flashNote("Couldn’t export PNG — try again.");
+    }
+  };
+
   // Show the tooltip for whatever tagged data point is at (clientX, clientY), or
   // clear it if there's none there. Shared by hover (mouse) and tap (touch). The
   // renderer marks each point with data-tip; coordinates are relative to the host.
@@ -196,17 +228,33 @@ export default function ChartExhibit({
     <figure className="exhibit">
       <div className="exhibit__head exhibit__head--tools">
         <div className="exhibit__title">{title}</div>
-        {canFormat ? (
-          <button
-            type="button"
-            className={`fmt-btn${open ? " fmt-btn--active" : ""}`}
-            aria-expanded={open}
-            onClick={() => setOpen((v) => !v)}
-            title="Change colors, axis text size, and bar style — saved with this chart"
-          >
-            Format
+        <div className="exhibit__actions">
+          {note ? (
+            <span className="exhibit__note" role="status">
+              {note}
+            </span>
+          ) : null}
+          {/* Export is a read affordance — available in the share view too. */}
+          <button type="button" className="fmt-btn" onClick={exportCSV} title="Download this chart's data as a CSV">
+            CSV
           </button>
-        ) : null}
+          {svg ? (
+            <button type="button" className="fmt-btn" onClick={exportPNG} title="Download this chart as a PNG image">
+              PNG
+            </button>
+          ) : null}
+          {canFormat ? (
+            <button
+              type="button"
+              className={`fmt-btn${open ? " fmt-btn--active" : ""}`}
+              aria-expanded={open}
+              onClick={() => setOpen((v) => !v)}
+              title="Change colors, axis text size, and bar style — saved with this chart"
+            >
+              Format
+            </button>
+          ) : null}
+        </div>
       </div>
 
       {open && canFormat ? (
