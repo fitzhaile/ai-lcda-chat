@@ -160,7 +160,9 @@ button { font-family: inherit; cursor: pointer; }
 .welcome { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 24px 0 28px; }
 .welcome__composer { width: 100%; }
 .welcome .empty { margin: 0 auto 6px; } /* centered by .welcome — drop the top offset */
-.welcome .chips { margin-top: 22px; }
+/* Constrain to the input's width so the chips wrap into a tidy centered block at
+   any window size instead of spreading edge-to-edge (or overflowing when narrow). */
+.welcome .chips { margin-top: 22px; max-width: var(--maxcol); padding: 0 28px; }
 .composer--centered { background: none; padding: 0; }
 .empty { max-width: 640px; margin: 9vh auto 0; padding: 0 28px; text-align: center; }
 .empty__mark { width: 52px; height: 52px; border-radius: 14px; margin: 0 auto 20px;
@@ -267,7 +269,9 @@ button { font-family: inherit; cursor: pointer; }
    to chart exhibits via --tools so table/map heads keep their plain title row. */
 .exhibit__head--tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .exhibit__head--tools .exhibit__title { flex: 1 1 auto; min-width: 0; }
-.exhibit__actions { display: flex; align-items: center; gap: 6px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
+/* margin-left:auto keeps the actions (FORMAT) hard against the right edge — and,
+   when a wide title pushes them to wrap onto their own line, right-aligned there too. */
+.exhibit__actions { display: flex; align-items: center; gap: 6px; flex: none; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
 .exhibit__note { font-family: var(--font-mono), monospace; font-size: 11px; color: var(--coral); }
 
 /* Export footer — output actions, kept visually + positionally separate from the

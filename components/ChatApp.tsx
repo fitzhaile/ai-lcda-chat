@@ -13,6 +13,8 @@ const EXAMPLES = [
   "How does Liberty County compare to nearby counties on income?",
   "What incentives are available to new businesses?",
   "What is the unemployment rate?",
+  "What is the population of Liberty County?",
+  "How has Liberty County's median household income changed over time?",
 ];
 
 function errorAnswer(text: string) {
