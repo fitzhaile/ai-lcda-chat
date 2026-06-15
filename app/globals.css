@@ -262,6 +262,29 @@ button { font-family: inherit; cursor: pointer; }
 .exhibit__head--tools .exhibit__title { flex: 1 1 auto; min-width: 0; }
 .exhibit__actions { display: flex; align-items: center; gap: 6px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
 .exhibit__note { font-family: var(--font-mono), monospace; font-size: 11px; color: var(--coral); }
+
+/* Export footer — output actions, kept visually + positionally separate from the
+   Format toggle in the header. The menu opens upward (the button sits at the card's bottom). */
+.exhibit__foot { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 8px 15px 10px; border-top: 1px solid var(--line-2); }
+.export { position: relative; }
+.export__btn {
+  font-family: var(--font-mono), monospace; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--ink-2); background: none; border: 1px solid var(--line); border-radius: 7px; padding: 4px 10px;
+  display: inline-flex; align-items: center; gap: 5px;
+  transition: color 0.12s ease, border-color 0.12s ease;
+}
+.export__btn:hover { color: var(--ink); border-color: var(--teal); }
+.export__caret { font-size: 9px; }
+.export__menu {
+  position: absolute; bottom: calc(100% + 6px); right: 0; z-index: 20;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 9px; box-shadow: var(--shadow-pop);
+  padding: 5px; min-width: 124px;
+}
+.export__item {
+  display: block; width: 100%; text-align: left; border: none; background: none;
+  font-family: var(--font-body), sans-serif; font-size: 13px; color: var(--ink); padding: 7px 12px; border-radius: 6px;
+}
+.export__item:hover { background: var(--panel-2); }
 .fmt-btn {
   flex: none; font-family: var(--font-mono), monospace; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase;
   color: var(--ink-3); background: var(--panel-2); border: 1px solid var(--line); border-radius: 7px; padding: 4px 10px;

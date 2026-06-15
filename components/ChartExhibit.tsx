@@ -90,11 +90,14 @@ export default function ChartExhibit({
   const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null);
   // Transient export feedback (only shown on failure; success is the download itself).
   const [note, setNote] = useState("");
+  // Export ▾ menu (in the footer) open state.
+  const [exportOpen, setExportOpen] = useState(false);
   // Default palette hexes from the page's CSS vars (--c1..--c6), client-side only.
   // Seeds the pickers and fills slots the user hasn't touched.
   const [seeds, setSeeds] = useState<string[] | null>(null);
   const mounted = useRef(false);
   const hostRef = useRef<HTMLDivElement>(null);
+  const exportRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const root = getComputedStyle(document.documentElement);
@@ -180,6 +183,7 @@ export default function ChartExhibit({
     window.setTimeout(() => setNote(""), 4000);
   };
   const exportCSV = () => {
+    setExportOpen(false);
     try {
       const csv = chartToCSV(points);
       // Lead with a UTF-8 BOM so Excel reads non-ASCII labels correctly.
@@ -190,6 +194,7 @@ export default function ChartExhibit({
     }
   };
   const exportPNG = async () => {
+    setExportOpen(false);
     const svgEl = hostRef.current?.querySelector("svg.exhibit__svg");
     if (!svgEl) return;
     try {
@@ -200,6 +205,16 @@ export default function ChartExhibit({
       flashNote("Couldn’t export PNG — try again.");
     }
   };
+
+  // Close the Export menu on a click/tap anywhere outside it.
+  useEffect(() => {
+    if (!exportOpen) return;
+    const onDocDown = (e: Event) => {
+      if (exportRef.current && !exportRef.current.contains(e.target as Node)) setExportOpen(false);
+    };
+    document.addEventListener("pointerdown", onDocDown, { passive: true });
+    return () => document.removeEventListener("pointerdown", onDocDown);
+  }, [exportOpen]);
 
   // Show the tooltip for whatever tagged data point is at (clientX, clientY), or
   // clear it if there's none there. Shared by hover (mouse) and tap (touch). The
@@ -248,22 +263,10 @@ export default function ChartExhibit({
         <div className="exhibit__title" style={{ fontSize: titleSize }}>
           {effectiveTitle}
         </div>
-        <div className="exhibit__actions">
-          {note ? (
-            <span className="exhibit__note" role="status">
-              {note}
-            </span>
-          ) : null}
-          {/* Export is a read affordance — available in the share view too. */}
-          <button type="button" className="fmt-btn" onClick={exportCSV} title="Download this chart's data as a CSV">
-            CSV
-          </button>
-          {svg ? (
-            <button type="button" className="fmt-btn" onClick={exportPNG} title="Download this chart as a PNG image">
-              PNG
-            </button>
-          ) : null}
-          {canFormat ? (
+        {/* Format (the editing toggle) lives in the header; export lives in the
+            footer below the chart, so the two functions read as distinct. */}
+        {canFormat ? (
+          <div className="exhibit__actions">
             <button
               type="button"
               className={`fmt-btn${open ? " fmt-btn--active" : ""}`}
@@ -273,8 +276,8 @@ export default function ChartExhibit({
             >
               Format
             </button>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
       </div>
 
       {open && canFormat ? (
@@ -430,6 +433,40 @@ export default function ChartExhibit({
           </table>
         </div>
       )}
+
+      {/* Export lives in its own footer — an output action, distinct from the
+          Format toggle in the header. Available in the share view too. */}
+      <div className="exhibit__foot">
+        {note ? (
+          <span className="exhibit__note" role="status">
+            {note}
+          </span>
+        ) : null}
+        <div className="export" ref={exportRef}>
+          <button
+            type="button"
+            className="export__btn"
+            aria-haspopup="menu"
+            aria-expanded={exportOpen}
+            onClick={() => setExportOpen((v) => !v)}
+            title="Download this chart"
+          >
+            <span aria-hidden>⤓</span> Export <span className="export__caret" aria-hidden>▾</span>
+          </button>
+          {exportOpen ? (
+            <div className="export__menu" role="menu">
+              {svg ? (
+                <button type="button" role="menuitem" className="export__item" onClick={exportPNG}>
+                  PNG image
+                </button>
+              ) : null}
+              <button type="button" role="menuitem" className="export__item" onClick={exportCSV}>
+                CSV data
+              </button>
+            </div>
+          ) : null}
+        </div>
+      </div>
     </figure>
   );
 }
