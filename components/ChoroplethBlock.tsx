@@ -75,7 +75,10 @@ export default function ChoroplethBlock({
             fillOpacity: 0.62,
           },
         });
-        layer.bindPopup(`<strong>${a.label}</strong><br/>${formatValue(a.value, a.unit)}`);
+        const label = `<strong>${a.label}</strong><br/>${formatValue(a.value, a.unit)}`;
+        // Hover shows the value (sticky = follows the cursor); click still opens a popup.
+        layer.bindTooltip(label, { sticky: true, direction: "top", opacity: 0.95 });
+        layer.bindPopup(label);
         layer.addTo(group);
       }
       group.addTo(map);
