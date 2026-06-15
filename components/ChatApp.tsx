@@ -17,6 +17,9 @@ const EXAMPLES = [
   "How has Liberty County's median household income changed over time?",
 ];
 
+const PLACEHOLDER_FULL = "Ask about Liberty County — employers, wages, sites, demographics…";
+const PLACEHOLDER_SHORT = "Ask about Liberty County…";
+
 function errorAnswer(text: string) {
   return {
     verified: false,
@@ -283,12 +286,28 @@ function Composer({
   centered?: boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
+
+  // On a one-line (empty) input the full placeholder wraps and gets clipped on
+  // narrow phones, so use a short placeholder there and the descriptive one when
+  // there's room. Starts FULL (matches SSR), narrows after mount via matchMedia.
+  const [placeholder, setPlaceholder] = useState(PLACEHOLDER_FULL);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 600px)");
+    const apply = () => setPlaceholder(mq.matches ? PLACEHOLDER_SHORT : PLACEHOLDER_FULL);
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
+
+  // Auto-grow to fit the typed text; also re-runs when the placeholder swaps so an
+  // empty input snaps back to one line (some browsers size an empty box to the
+  // placeholder's wrapped height).
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     el.style.height = "auto";
     el.style.height = Math.min(el.scrollHeight, 180) + "px";
-  }, [value]);
+  }, [value, placeholder]);
 
   return (
     <div className={`composer${centered ? " composer--centered" : ""}`}>
@@ -298,7 +317,7 @@ function Composer({
             ref={ref}
             className="composer__input"
             rows={1}
-            placeholder="Ask about Liberty County — employers, wages, sites, demographics…"
+            placeholder={placeholder}
             value={value}
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={(e) => {
