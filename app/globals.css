@@ -154,7 +154,14 @@ button { font-family: inherit; cursor: pointer; }
 .conversation { flex: 1; min-height: 0; overflow-y: auto; scroll-behavior: smooth; }
 .conversation__inner { max-width: var(--maxcol); margin: 0 auto; padding: 34px 28px 24px; }
 
-/* ---- Empty state -------------------------------------------------------- */
+/* ---- Empty / new-chat state --------------------------------------------- */
+/* The greeting + input sit vertically centered (ChatGPT/Claude style); on first
+   send this is replaced by the scrolling transcript + bottom composer. */
+.welcome { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 24px 0 28px; }
+.welcome__composer { width: 100%; }
+.welcome .empty { margin: 0 auto 6px; } /* centered by .welcome — drop the top offset */
+.welcome .chips { margin-top: 22px; }
+.composer--centered { background: none; padding: 0; }
 .empty { max-width: 640px; margin: 9vh auto 0; padding: 0 28px; text-align: center; }
 .empty__mark { width: 52px; height: 52px; border-radius: 14px; margin: 0 auto 20px;
   background: linear-gradient(150deg, var(--teal-bright), var(--teal-600));

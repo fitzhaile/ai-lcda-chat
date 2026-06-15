@@ -209,23 +209,31 @@ export default function ChatApp() {
           </button>
         </header>
 
-        <div className="conversation" ref={scrollRef}>
-          <div className="conversation__inner">
-            {empty ? (
-              <div className="empty">
-                <div className="empty__mark">L</div>
-                <h1>Ask about Liberty County</h1>
-                <p>Data-backed answers on employers, workforce, wages, sites, incentives, and demographics — every figure verified against its source.</p>
-                <div className="chips">
-                  {EXAMPLES.map((q, i) => (
-                    <button key={i} className="chip" onClick={() => send(q)}>
-                      {q}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <>
+        {empty ? (
+          // New/empty chat: greeting + the input centered vertically (like ChatGPT/
+          // Claude), with example prompts below. On first send this collapses to the
+          // normal scrolling transcript + bottom composer.
+          <div className="welcome">
+            <div className="empty">
+              <div className="empty__mark">L</div>
+              <h1>Ask about Liberty County</h1>
+              <p>Data-backed answers on employers, workforce, wages, sites, incentives, and demographics — every figure verified against its source.</p>
+            </div>
+            <div className="welcome__composer">
+              <Composer value={input} onChange={setInput} onSubmit={() => send(input)} disabled={busy} centered />
+            </div>
+            <div className="chips">
+              {EXAMPLES.map((q, i) => (
+                <button key={i} className="chip" onClick={() => send(q)}>
+                  {q}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="conversation" ref={scrollRef}>
+              <div className="conversation__inner">
                 {messages.map((m, i) =>
                   m.role === "user" ? (
                     <div className="msg msg--user" key={i}>
@@ -249,12 +257,11 @@ export default function ChatApp() {
                     </div>
                   </div>
                 ) : null}
-              </>
-            )}
-          </div>
-        </div>
-
-        <Composer value={input} onChange={setInput} onSubmit={() => send(input)} disabled={busy} />
+              </div>
+            </div>
+            <Composer value={input} onChange={setInput} onSubmit={() => send(input)} disabled={busy} />
+          </>
+        )}
       </div>
     </div>
   );
@@ -265,11 +272,13 @@ function Composer({
   onChange,
   onSubmit,
   disabled,
+  centered = false,
 }: {
   value: string;
   onChange: (v: string) => void;
   onSubmit: () => void;
   disabled: boolean;
+  centered?: boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -280,7 +289,7 @@ function Composer({
   }, [value]);
 
   return (
-    <div className="composer">
+    <div className={`composer${centered ? " composer--centered" : ""}`}>
       <div className="composer__inner">
         <div className="composer__box">
           <textarea
