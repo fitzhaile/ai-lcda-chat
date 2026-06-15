@@ -89,7 +89,10 @@ a:hover { text-decoration: underline; }
 button { font-family: inherit; cursor: pointer; }
 
 /* ---- App shell ---------------------------------------------------------- */
-.app-shell { display: grid; grid-template-columns: 284px 1fr; grid-template-rows: minmax(0, 1fr); height: 100vh; overflow: hidden; }
+/* height: use the DYNAMIC viewport height on mobile so the composer at the bottom
+   isn't hidden behind the browser's URL bar on first load. 100vh (which counts the
+   area behind the retractable URL bar) is the fallback for browsers without dvh. */
+.app-shell { display: grid; grid-template-columns: 284px 1fr; grid-template-rows: minmax(0, 1fr); height: 100vh; height: 100dvh; overflow: hidden; }
 
 .sidebar {
   background: linear-gradient(180deg, #fbfcfd, #f3f6f9);

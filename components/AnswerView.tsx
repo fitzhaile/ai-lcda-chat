@@ -25,6 +25,42 @@ const SOURCE_NAMES: Record<string, string> = {
   "lcda-internal": "LCDA",
 };
 
+// A source_name usually embeds its own year (e.g. "ACS 1-year 2022 (B19013_001E)"),
+// so the same series across years would render as one pill per year. We group by the
+// name with its as_of token removed, then show a year RANGE for multi-year sources.
+// Removing the leftover gap/trailing comma keeps the base name clean.
+function pillBaseName(rawName: string, asOf: string): string {
+  return (asOf ? rawName.split(asOf).join(" ") : rawName)
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+([),])/g, "$1")
+    .replace(/[\s,]+$/g, "")
+    .trim();
+}
+
+// First 4-digit year found in an as_of token ("2023", "2023-05-01", "FY2023", "May 2023").
+function yearOf(asOf: string): string {
+  const m = asOf.match(/(?:19|20)\d{2}/);
+  return m ? m[0] : "";
+}
+
+// A full date (day + month + year, e.g. ISO 2023-05-01) renders as mm-dd-yyyy; any
+// other as_of (a bare year, "FY2023", "May 2023") is shown unchanged.
+function formatAsOf(asOf: string): string {
+  const iso = asOf.match(/^(\d{4})-(\d{2})-(\d{2})\b/);
+  return iso ? `${iso[2]}-${iso[3]}-${iso[1]}` : asOf;
+}
+
+// The year/date a source pill should show, given all of a grouped source's as_of
+// values: a first–last range across multiple years, a single full date as mm-dd-yyyy,
+// or a single year.
+function asOfDisplay(asOfs: string[]): string {
+  const years = [...new Set(asOfs.map(yearOf).filter(Boolean))].sort();
+  if (years.length >= 2) return `${years[0]}-${years[years.length - 1]}`;
+  if (asOfs.length === 1) return formatAsOf(asOfs[0]);
+  if (years.length === 1) return years[0];
+  return asOfs[0] || "";
+}
+
 // Replace {{cN}} tokens with the verified, formatted claim value.
 function resolveTokens(text: string, byId: Map<string, Claim>): ReactNode[] {
   const nodes: ReactNode[] = [];
@@ -63,15 +99,26 @@ export default function AnswerView({
   const byId = new Map<string, Claim>((ans?.claims || []).map((c) => [c.id, c]));
   let exhibitNo = 0;
 
-  const sources: { name: string; as_of?: string; sourced?: boolean }[] = [];
-  const seen = new Set<string>();
+  // Group grounding by source identity (its name with the embedded year removed) so
+  // multiple years of the same source collapse into ONE pill with a year range.
+  const sourceGroups = new Map<string, { name: string; asOfs: string[]; sourced?: boolean; order: number }>();
+  let srcOrder = 0;
   for (const g of result.grounding || []) {
     if (g.value == null) continue;
-    const name = g.source_name || SOURCE_NAMES[g.source] || g.source;
-    if (seen.has(name)) continue;
-    seen.add(name);
-    sources.push({ name, as_of: g.as_of, sourced: g.sourced });
+    const rawName = g.source_name || SOURCE_NAMES[g.source] || g.source;
+    const asOf = g.as_of ? String(g.as_of) : "";
+    const name = pillBaseName(rawName, asOf);
+    let grp = sourceGroups.get(name);
+    if (!grp) {
+      grp = { name, asOfs: [], sourced: g.sourced, order: srcOrder++ };
+      sourceGroups.set(name, grp);
+    }
+    if (asOf) grp.asOfs.push(asOf);
+    if (g.sourced === false) grp.sourced = false;
   }
+  const sources = [...sourceGroups.values()]
+    .sort((a, b) => a.order - b.order)
+    .map((g) => ({ name: g.name, asOf: asOfDisplay(g.asOfs), sourced: g.sourced }));
 
   return (
     <div className="answer">
@@ -235,7 +282,7 @@ export default function AnswerView({
           sources.map((s, i) => (
             <span key={i} className="badge badge--source">
               {s.name}
-              {s.as_of ? ` · ${s.as_of}` : ""}
+              {s.asOf ? ` · ${s.asOf}` : ""}
               {s.sourced === false ? " · uncited" : ""}
             </span>
           ))
