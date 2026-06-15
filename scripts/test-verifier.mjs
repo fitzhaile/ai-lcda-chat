@@ -77,6 +77,16 @@ console.log("\n== REJECT: figures in exhibit chrome (no token resolution there) 
   const r = verify(A({ summary: "x", blocks: [{ type: "map", title: "Sites", markers: [{ location_id: "loc1" }], source_note: "Totals $4,500." }] }));
   assert(r.status === "failed" && /source_note/.test(msgs(r)), `figure in a source_note: "${r.unsupported[0]}"`);
 }
+{
+  // CSV column labels are scanned like titles — a figure there is rejected…
+  const r = verify(A({ summary: "x", blocks: [{ type: "chart", chart_type: "bar", title: "Income", value_label: "Income ($2.5M avg)", points: [{ label: "A", claim_id: "c1" }] }] }));
+  assert(r.status === "failed" && /value_label/.test(msgs(r)), `figure in a chart value_label: "${r.unsupported[0]}"`);
+}
+{
+  // …but clean descriptive labels (incl. "Year") verify fine.
+  const r = verify(A({ summary: "x", blocks: [{ type: "chart", chart_type: "bar", title: "Income by county", value_label: "Median household income", x_label: "County", series_label: "Year", points: [{ label: "A", claim_id: "c1" }] }] }));
+  assert(r.status === "verified", `clean chart axis/column labels verify: "${r.unsupported.join("; ") || "ok"}"`);
+}
 
 console.log("\n== REJECT: block references to nonexistent claims ==");
 {

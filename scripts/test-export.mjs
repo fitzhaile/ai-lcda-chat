@@ -23,12 +23,12 @@ assert(lines(simple)[0] === "Label,Value,Unit", `header is Label,Value,Unit ("${
 assert(lines(simple)[1] === "Alpha County,120,$", `raw numeric value, no formatting ("${lines(simple)[1]}")`);
 assert(lines(simple).length === 3, "header + one row per point");
 
-console.log("\n== multi-series adds a Series column ==");
+console.log("\n== multi-series adds a Series column; year labels → 'Year' ==");
 const multi = chartToCSV([
   { label: "2021", series: "Alpha County", value: 100, unit: "$" },
   { label: "2021", series: "Beta County", value: 200, unit: "$" },
 ]);
-assert(lines(multi)[0] === "Label,Series,Value,Unit", `header includes Series ("${lines(multi)[0]}")`);
+assert(lines(multi)[0] === "Year,Series,Value,Unit", `header includes Series, year labels auto-named "Year" ("${lines(multi)[0]}")`);
 assert(lines(multi)[1] === "2021,Alpha County,100,$", "series value lands in its column");
 
 console.log("\n== scatter adds X value / X unit ==");
@@ -46,6 +46,19 @@ const esc = chartToCSV([
 assert(lines(esc)[1] === '"Sales, Q1",5,', "a label with a comma is quoted");
 assert(lines(esc)[2] === '"He said ""hi""",6,', "a label with quotes is quoted and doubled");
 assert(lines(esc)[1].endsWith(",5,"), "a missing unit is an empty trailing cell");
+
+console.log("\n== semantic column labels (Path B) + fallbacks ==");
+const labeled = chartToCSV(
+  [{ label: "Liberty", series: "Alpha", value: 59013, unit: "$" }],
+  { xLabel: "County", seriesLabel: "Region", valueLabel: "Median Household Income" },
+);
+assert(lines(labeled)[0] === "County,Region,Median Household Income,Unit", `explicit labels become headers ("${lines(labeled)[0]}")`);
+const titled = chartToCSV([{ label: "Liberty County", value: 59013, unit: "$" }], { title: "Median household income" });
+assert(lines(titled)[0] === "Label,Median household income,Unit", `value column falls back to the chart title ("${lines(titled)[0]}")`);
+const yearAuto = chartToCSV([{ label: "2021", value: 4, unit: "%" }, { label: "2022", value: 3, unit: "%" }]);
+assert(lines(yearAuto)[0] === "Year,Value,Unit", `all-year labels auto-name the column "Year" ("${lines(yearAuto)[0]}")`);
+const placeAuto = chartToCSV([{ label: "Liberty County", value: 1, unit: "" }]);
+assert(lines(placeAuto)[0] === "Label,Value,Unit", `non-year labels stay neutral "Label" — no guessing "County" ("${lines(placeAuto)[0]}")`);
 
 console.log("\n== safeFilename ==");
 assert(safeFilename("Median household income", "csv") === "Median-household-income.csv", "spaces → hyphens, extension appended");

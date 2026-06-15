@@ -113,6 +113,9 @@ export default function ChartExhibit({
   blockIndex,
   savedStyle,
   editable = true,
+  xLabel,
+  seriesLabel,
+  valueLabel,
 }: {
   chartType: string;
   title: string;
@@ -121,6 +124,10 @@ export default function ChartExhibit({
   blockIndex: number;
   savedStyle?: Style;
   editable?: boolean;
+  // Semantic CSV column names from the answer engine (optional).
+  xLabel?: string;
+  seriesLabel?: string;
+  valueLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [style, setStyle] = useState<Style>(savedStyle || {});
@@ -231,7 +238,7 @@ export default function ChartExhibit({
   const exportCSV = () => {
     setExportOpen(false);
     try {
-      const csv = chartToCSV(points);
+      const csv = chartToCSV(points, { xLabel, seriesLabel, valueLabel, title: effectiveTitle });
       // Lead with a UTF-8 BOM so Excel reads non-ASCII labels correctly.
       downloadBlob(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }), safeFilename(effectiveTitle, "csv"));
     } catch (e) {

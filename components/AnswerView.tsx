@@ -200,6 +200,9 @@ export default function AnswerView({
                 blockIndex={i}
                 savedStyle={chartStyles?.[i]}
                 editable={editable}
+                xLabel={b.x_label}
+                seriesLabel={b.series_label}
+                valueLabel={b.value_label}
               />
             );
           }
