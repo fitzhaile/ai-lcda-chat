@@ -306,6 +306,9 @@ button { font-family: inherit; cursor: pointer; }
 .fmt-axis input[type="range"] { width: 132px; accent-color: var(--teal); }
 .fmt-axis__val { font-family: var(--font-mono), monospace; font-size: 12px; color: var(--ink); min-width: 42px; }
 .fmt-axis__tag { font-family: var(--font-mono), monospace; font-size: 11px; color: var(--ink-3); width: 12px; text-align: center; }
+.fmt-step { width: 20px; height: 20px; flex: none; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--ink-2); font-size: 14px; line-height: 1; cursor: pointer; transition: color 0.12s ease, border-color 0.12s ease; }
+.fmt-step:hover:not(:disabled) { border-color: var(--teal); color: var(--ink); }
+.fmt-step:disabled { opacity: 0.4; cursor: default; }
 .fmt-check { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ink-2); }
 .fmt-check input[type="checkbox"] { width: 14px; height: 14px; accent-color: var(--teal); cursor: pointer; }
 .fmt-input { font-family: var(--font-body), sans-serif; font-size: 12.5px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; min-width: 170px; max-width: 240px; }

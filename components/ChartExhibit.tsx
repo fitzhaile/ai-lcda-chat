@@ -41,7 +41,7 @@ const X_DEFAULT = 10.5; // bottom-axis tick size across charts (mirrors renderer
 const BAR_Y_DEFAULT = 12.5; // a bar chart's left labels are category names (12.5); other charts' left ticks are 10.5
 const TITLE_DEFAULT = 15; // .exhibit__title font-size in globals.css
 const AXIS_MIN = 8, AXIS_MAX = 18, AXIS_STEP = 0.5;
-const TITLE_MIN = 11, TITLE_MAX = 30, TITLE_STEP = 1;
+const TITLE_MIN = 11, TITLE_MAX = 30, TITLE_STEP = 0.5;
 const THICK_MIN = 0.5, THICK_MAX = 2, THICK_STEP = 0.1;
 const AXES_CHARTS = new Set(["bar", "line", "scatter"]); // charts whose tick labels honor the axis-size controls
 const PIE_LIKE = new Set(["pie", "doughnut", "polar"]); // charts whose legend is the slice-label list
@@ -65,6 +65,44 @@ function colorSlots(chartType: string, points: Point[], multiColorBars: boolean)
     return multiColorBars ? points.map((p, i) => ({ label: p.label, index: i })) : [{ label: "Bar color", index: 0 }];
   }
   return [];
+}
+
+// A font-size control: a range slider flanked by −/+ buttons that nudge the value
+// by one `step` (0.5px), clamped to [min,max] and snapped to the step grid. `value`
+// undefined means "unset" → shows `def`. Used for the axis, title, and legend sizes.
+function StepSlider({
+  value,
+  def,
+  min,
+  max,
+  step,
+  onSet,
+  onStep,
+  tag,
+}: {
+  value: number | undefined;
+  def: number;
+  min: number;
+  max: number;
+  step: number;
+  onSet: (v: number) => void; // absolute (from the range drag)
+  onStep: (delta: number) => void; // ± nudge applied against the latest value
+  tag?: string;
+}) {
+  const cur = value ?? def;
+  return (
+    <div className="fmt-axis">
+      {tag ? <span className="fmt-axis__tag">{tag}</span> : null}
+      <button type="button" className="fmt-step" aria-label="Decrease" disabled={cur <= min} onClick={() => onStep(-step)}>
+        −
+      </button>
+      <input type="range" min={min} max={max} step={step} value={cur} onChange={(e) => onSet(Number(e.target.value))} />
+      <button type="button" className="fmt-step" aria-label="Increase" disabled={cur >= max} onClick={() => onStep(step)}>
+        +
+      </button>
+      <span className="fmt-axis__val">{cur.toFixed(1)}px</span>
+    </div>
+  );
 }
 
 export default function ChartExhibit({
@@ -173,6 +211,14 @@ export default function ChartExhibit({
     });
 
   const setKey = (key: keyof Style, v: number | boolean | string) => setStyle((prev) => prune({ ...prev, [key]: v }));
+  // Nudge a numeric size by ±delta against the LATEST value (functional update, so
+  // rapid clicks accumulate), clamped to [min,max] and snapped to the 0.5 grid.
+  const bumpKey = (key: keyof Style, delta: number, def: number, min: number, max: number) =>
+    setStyle((prev) => {
+      const base = typeof prev[key] === "number" ? (prev[key] as number) : def;
+      const next = Math.max(min, Math.min(max, Math.round((base + delta) / 0.5) * 0.5));
+      return prune({ ...prev, [key]: next });
+    });
   const reset = () => setStyle({});
 
   // Export is a read affordance (available in the share view too). CSV is the data;
@@ -322,30 +368,8 @@ export default function ChartExhibit({
           {hasAxis ? (
             <div className="fmt-group">
               <span className="fmt-group__label">Axis text size</span>
-              <div className="fmt-axis">
-                <span className="fmt-axis__tag">X</span>
-                <input
-                  type="range"
-                  min={AXIS_MIN}
-                  max={AXIS_MAX}
-                  step={AXIS_STEP}
-                  value={style.xAxisFontSize ?? X_DEFAULT}
-                  onChange={(e) => setKey("xAxisFontSize", Number(e.target.value))}
-                />
-                <span className="fmt-axis__val">{(style.xAxisFontSize ?? X_DEFAULT).toFixed(1)}px</span>
-              </div>
-              <div className="fmt-axis">
-                <span className="fmt-axis__tag">Y</span>
-                <input
-                  type="range"
-                  min={AXIS_MIN}
-                  max={AXIS_MAX}
-                  step={AXIS_STEP}
-                  value={style.yAxisFontSize ?? yDefault}
-                  onChange={(e) => setKey("yAxisFontSize", Number(e.target.value))}
-                />
-                <span className="fmt-axis__val">{(style.yAxisFontSize ?? yDefault).toFixed(1)}px</span>
-              </div>
+              <StepSlider tag="X" value={style.xAxisFontSize} def={X_DEFAULT} min={AXIS_MIN} max={AXIS_MAX} step={AXIS_STEP} onSet={(v) => setKey("xAxisFontSize", v)} onStep={(d) => bumpKey("xAxisFontSize", d, X_DEFAULT, AXIS_MIN, AXIS_MAX)} />
+              <StepSlider tag="Y" value={style.yAxisFontSize} def={yDefault} min={AXIS_MIN} max={AXIS_MAX} step={AXIS_STEP} onSet={(v) => setKey("yAxisFontSize", v)} onStep={(d) => bumpKey("yAxisFontSize", d, yDefault, AXIS_MIN, AXIS_MAX)} />
             </div>
           ) : null}
 
@@ -358,34 +382,13 @@ export default function ChartExhibit({
               placeholder="Chart title"
               onChange={(e) => setKey("title", e.target.value)}
             />
-            <div className="fmt-axis">
-              <span className="fmt-axis__tag">Aa</span>
-              <input
-                type="range"
-                min={TITLE_MIN}
-                max={TITLE_MAX}
-                step={TITLE_STEP}
-                value={titleSize}
-                onChange={(e) => setKey("titleFontSize", Number(e.target.value))}
-              />
-              <span className="fmt-axis__val">{titleSize}px</span>
-            </div>
+            <StepSlider tag="Aa" value={style.titleFontSize} def={TITLE_DEFAULT} min={TITLE_MIN} max={TITLE_MAX} step={TITLE_STEP} onSet={(v) => setKey("titleFontSize", v)} onStep={(d) => bumpKey("titleFontSize", d, TITLE_DEFAULT, TITLE_MIN, TITLE_MAX)} />
           </div>
 
           {hasLegend ? (
             <div className="fmt-group">
               <span className="fmt-group__label">Legend text size</span>
-              <div className="fmt-axis">
-                <input
-                  type="range"
-                  min={AXIS_MIN}
-                  max={AXIS_MAX}
-                  step={AXIS_STEP}
-                  value={style.legendFontSize ?? legendDefault}
-                  onChange={(e) => setKey("legendFontSize", Number(e.target.value))}
-                />
-                <span className="fmt-axis__val">{(style.legendFontSize ?? legendDefault).toFixed(1)}px</span>
-              </div>
+              <StepSlider value={style.legendFontSize} def={legendDefault} min={AXIS_MIN} max={AXIS_MAX} step={AXIS_STEP} onSet={(v) => setKey("legendFontSize", v)} onStep={(d) => bumpKey("legendFontSize", d, legendDefault, AXIS_MIN, AXIS_MAX)} />
             </div>
           ) : null}
 
