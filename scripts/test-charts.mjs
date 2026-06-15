@@ -191,6 +191,13 @@ assert(renderChart(barBase, { barThickness: 1 }) === renderChart(barBase), "barT
 const thick = renderChart(barBase, { barThickness: 2 });
 assert(thick.includes('height="36"') && !renderChart(barBase).includes('height="36"'), "barThickness:2 doubles bar height (18→36)");
 
+console.log("\n== legend font size ==");
+const lgBig = renderChart({ chart_type: "line", points: pts2 }, { legendFontSize: 18 });
+assert(lgBig.includes('font-size="18"') && !/font-size="11\.5"/.test(lgBig), "legendFontSize resizes the legend series text (default 11.5 replaced)");
+const pieLgBig = renderChart({ chart_type: "pie", points: [{ label: "A", value: 30 }, { label: "B", value: 70 }] }, { legendFontSize: 18 });
+assert(pieLgBig.includes('font-size="18"'), "legendFontSize resizes pie slice labels");
+assert(renderChart({ chart_type: "line", points: pts2 }) === renderChart({ chart_type: "line", points: pts2 }, { legendFontSize: 0 }), "legendFontSize:0 (invalid) → byte-identical default");
+
 console.log("\n== hover tooltips (data-tip on every data point) ==");
 const tipBar = renderChart({ chart_type: "bar", points: [{ label: "Alpha County", value: 100, unit: "$" }, { label: "Beta County", value: 200, unit: "$" }] });
 assert(count(tipBar, /data-tip=/g) === 2 && tipBar.includes("Alpha County — $100"), "each bar carries a data-tip with label + exact value");

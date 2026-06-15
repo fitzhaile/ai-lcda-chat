@@ -30,15 +30,21 @@ type Style = {
   palette?: string[];
   xAxisFontSize?: number;
   yAxisFontSize?: number;
+  legendFontSize?: number;
   multiColorBars?: boolean;
   barThickness?: number;
+  title?: string;
+  titleFontSize?: number;
 };
 
 const X_DEFAULT = 10.5; // bottom-axis tick size across charts (mirrors renderer defaults)
 const BAR_Y_DEFAULT = 12.5; // a bar chart's left labels are category names (12.5); other charts' left ticks are 10.5
+const TITLE_DEFAULT = 15; // .exhibit__title font-size in globals.css
 const AXIS_MIN = 8, AXIS_MAX = 18, AXIS_STEP = 0.5;
+const TITLE_MIN = 11, TITLE_MAX = 30, TITLE_STEP = 1;
 const THICK_MIN = 0.5, THICK_MAX = 2, THICK_STEP = 0.1;
 const AXES_CHARTS = new Set(["bar", "line", "scatter"]); // charts whose tick labels honor the axis-size controls
+const PIE_LIKE = new Set(["pie", "doughnut", "polar"]); // charts whose legend is the slice-label list
 
 function distinctSeries(points: Point[]): string[] {
   return [...new Set(points.map((p) => p.series).filter((s): s is string => typeof s === "string" && !!s))];
@@ -120,12 +126,20 @@ export default function ChartExhibit({
   const isBar = chartType === "bar";
   const singleBar = isBar && series.length < 2;
   const hasAxis = AXES_CHARTS.has(chartType);
+  const hasLegend = series.length >= 2 || PIE_LIKE.has(chartType);
   const yDefault = isBar ? BAR_Y_DEFAULT : X_DEFAULT;
+  const legendDefault = PIE_LIKE.has(chartType) ? 12.5 : 11.5;
   const slots = colorSlots(chartType, points, !!style.multiColorBars);
 
+  // Effective (possibly edited) title + its size — used for the on-page heading AND
+  // the PNG export, so what you see is what you export.
+  const effectiveTitle = style.title ?? title;
+  const titleSize = style.titleFontSize ?? TITLE_DEFAULT;
+
   const svg: string | null = renderChart({ chart_type: chartType, points }, style);
-  const hasControls = slots.length > 0 || hasAxis || isBar;
-  const canFormat = !!svg && hasControls && editable;
+  // Every chart can at least edit its title, so Format is available whenever the
+  // chart rendered and we're in an editable (non-share) view.
+  const canFormat = !!svg && editable;
   const dirty = Object.keys(style).length > 0;
 
   const seedAt = (i: number) => (seeds ? seeds[i % seeds.length] : "#000000");
@@ -139,6 +153,9 @@ export default function ChartExhibit({
     if (out.barThickness === 1) delete out.barThickness;
     if (out.xAxisFontSize === X_DEFAULT) delete out.xAxisFontSize;
     if (out.yAxisFontSize === yDefault) delete out.yAxisFontSize;
+    if (out.legendFontSize === legendDefault) delete out.legendFontSize;
+    if (out.titleFontSize === TITLE_DEFAULT) delete out.titleFontSize;
+    if (out.title === title) delete out.title; // an edit back to the original isn't an override
     if (Array.isArray(out.palette) && out.palette.length === 0) delete out.palette;
     return out;
   };
@@ -152,7 +169,7 @@ export default function ChartExhibit({
       return prune({ ...prev, palette: pal });
     });
 
-  const setKey = (key: keyof Style, v: number | boolean) => setStyle((prev) => prune({ ...prev, [key]: v }));
+  const setKey = (key: keyof Style, v: number | boolean | string) => setStyle((prev) => prune({ ...prev, [key]: v }));
   const reset = () => setStyle({});
 
   // Export is a read affordance (available in the share view too). CSV is the data;
@@ -166,7 +183,7 @@ export default function ChartExhibit({
     try {
       const csv = chartToCSV(points);
       // Lead with a UTF-8 BOM so Excel reads non-ASCII labels correctly.
-      downloadBlob(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }), safeFilename(title, "csv"));
+      downloadBlob(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }), safeFilename(effectiveTitle, "csv"));
     } catch (e) {
       console.error("[export] CSV failed:", e);
       flashNote("Couldn’t export CSV.");
@@ -176,7 +193,8 @@ export default function ChartExhibit({
     const svgEl = hostRef.current?.querySelector("svg.exhibit__svg");
     if (!svgEl) return;
     try {
-      downloadBlob(await chartSvgToPngBlob(svgEl, { title }), safeFilename(title, "png"));
+      const blob = await chartSvgToPngBlob(svgEl, { title: effectiveTitle, titleFontSize: titleSize });
+      downloadBlob(blob, safeFilename(effectiveTitle, "png"));
     } catch (e) {
       console.error("[export] PNG failed:", e);
       flashNote("Couldn’t export PNG — try again.");
@@ -227,7 +245,9 @@ export default function ChartExhibit({
   return (
     <figure className="exhibit">
       <div className="exhibit__head exhibit__head--tools">
-        <div className="exhibit__title">{title}</div>
+        <div className="exhibit__title" style={{ fontSize: titleSize }}>
+          {effectiveTitle}
+        </div>
         <div className="exhibit__actions">
           {note ? (
             <span className="exhibit__note" role="status">
@@ -322,6 +342,46 @@ export default function ChartExhibit({
                   onChange={(e) => setKey("yAxisFontSize", Number(e.target.value))}
                 />
                 <span className="fmt-axis__val">{(style.yAxisFontSize ?? yDefault).toFixed(1)}px</span>
+              </div>
+            </div>
+          ) : null}
+
+          <div className="fmt-group">
+            <span className="fmt-group__label">Chart title</span>
+            <input
+              type="text"
+              className="fmt-input"
+              value={effectiveTitle}
+              placeholder="Chart title"
+              onChange={(e) => setKey("title", e.target.value)}
+            />
+            <div className="fmt-axis">
+              <span className="fmt-axis__tag">Aa</span>
+              <input
+                type="range"
+                min={TITLE_MIN}
+                max={TITLE_MAX}
+                step={TITLE_STEP}
+                value={titleSize}
+                onChange={(e) => setKey("titleFontSize", Number(e.target.value))}
+              />
+              <span className="fmt-axis__val">{titleSize}px</span>
+            </div>
+          </div>
+
+          {hasLegend ? (
+            <div className="fmt-group">
+              <span className="fmt-group__label">Legend text size</span>
+              <div className="fmt-axis">
+                <input
+                  type="range"
+                  min={AXIS_MIN}
+                  max={AXIS_MAX}
+                  step={AXIS_STEP}
+                  value={style.legendFontSize ?? legendDefault}
+                  onChange={(e) => setKey("legendFontSize", Number(e.target.value))}
+                />
+                <span className="fmt-axis__val">{(style.legendFontSize ?? legendDefault).toFixed(1)}px</span>
               </div>
             </div>
           ) : null}
