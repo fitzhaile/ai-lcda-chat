@@ -31,6 +31,13 @@ const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyrigh
 const RAMP = ["#dceeee", "#b3d9da", "#84bfc2", "#56a3a8", "#2f8389", "#15616a"];
 const colorFor = (t: number) => RAMP[Math.max(0, Math.min(RAMP.length - 1, Math.round(t * (RAMP.length - 1))))];
 
+// Area labels (and the formatted value/unit) are injected into a Leaflet tooltip/popup
+// as raw HTML (bindTooltip/bindPopup set innerHTML), so they MUST be HTML-escaped. The
+// numeric verifier only scans these strings for stray *numbers*, not markup — without
+// this, a digit-free payload in a label would execute on the public share page.
+const HTML_ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+const escapeHtml = (s: string) => String(s).replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]);
+
 export default function ChoroplethBlock({
   title,
   areas,
@@ -75,7 +82,7 @@ export default function ChoroplethBlock({
             fillOpacity: 0.62,
           },
         });
-        const label = `<strong>${a.label}</strong><br/>${formatValue(a.value, a.unit)}`;
+        const label = `<strong>${escapeHtml(a.label)}</strong><br/>${escapeHtml(formatValue(a.value, a.unit))}`;
         // Hover shows the value (sticky = follows the cursor); click still opens a popup.
         layer.bindTooltip(label, { sticky: true, direction: "top", opacity: 0.95 });
         layer.bindPopup(label);
