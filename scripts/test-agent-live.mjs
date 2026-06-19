@@ -5,11 +5,16 @@
 const BASE = "http://localhost:3000";
 
 async function ask(question, chatId) {
-  const res = await fetch(`${BASE}/api/chat`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question, chatId }),
-  });
+  let res;
+  try {
+    res = await fetch(`${BASE}/api/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question, chatId }),
+    });
+  } catch (e) {
+    return { error: `Could not reach the dev server at ${BASE} (${e.message}) — is it running? Start it with: npm run dev`, statuses: [] };
+  }
   if (!res.ok) return { error: `HTTP ${res.status}: ${await res.text()}`, statuses: [] };
 
   const reader = res.body.getReader();

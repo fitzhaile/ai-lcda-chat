@@ -20,7 +20,12 @@ let pass = 0, fail = 0;
 const assert = (ok, what) => { ok ? pass++ : fail++; console.log(`  ${ok ? "✓" : "✗ FAIL:"} ${what}`); return ok; };
 
 async function ask(question) {
-  const res = await fetch(`${BASE}/api/chat`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question }) });
+  let res;
+  try {
+    res = await fetch(`${BASE}/api/chat`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question }) });
+  } catch (e) {
+    return { error: `Could not reach the dev server at ${BASE} (${e.message}) — is it running? Start it with: npm run dev` };
+  }
   if (!res.ok) return { error: `HTTP ${res.status}` };
   const reader = res.body.getReader(), dec = new TextDecoder();
   let buf = ""; const out = { result: null, composed: null, error: null };
