@@ -26,7 +26,11 @@ function parseArgs(argv) {
     else if (a === "--diff") args.diff = true;
     else if (a === "--help" || a === "-h") args.help = true;
     else if (a === "--no-delay") args.delayMs = 0;
-    else if (a.startsWith("--limit=")) args.limit = parseInt(a.split("=")[1], 10);
+    else if (a.startsWith("--limit=")) {
+      const n = parseInt(a.split("=")[1], 10);
+      if (Number.isInteger(n) && n > 0) args.limit = n;
+      else console.warn(`[scrape] ignoring --limit "${a.split("=")[1]}" — not a positive integer; scraping with NO page limit.`);
+    }
     else if (a.startsWith("--only=")) args.only = a.split("=")[1].split(",").map((s) => s.trim()).filter(Boolean);
   }
   return args;

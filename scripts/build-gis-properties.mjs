@@ -66,6 +66,13 @@ const records = feats.map((f) => {
   }
 
   const media = clean(a.PropertyMediaURLs);
+  let mediaObj = null;
+  try { mediaObj = media ? JSON.parse(media) : null; } catch { mediaObj = null; }
+  // PropertyMediaURLs is a JSON value per record (a single object today). Count media items
+  // from the PARSED JSON, not commas in the raw string; and read the real 360 flag
+  // (IsThreeSixty) from INSIDE it — the top-level PropertyMediaHas360 is always 0.
+  const mediaArr = Array.isArray(mediaObj) ? mediaObj : mediaObj && typeof mediaObj === "object" ? [mediaObj] : [];
+  const has360 = mediaArr.some((m) => m && (m.IsThreeSixty === true || m.IsThreeSixty === 1 || m.IsThreeSixty === "true"));
   const rec = {
     name: a.PropertyName,
     status: a.PropertyStatus,
@@ -105,8 +112,8 @@ const records = feats.map((f) => {
     competitive_site: bool(a.SiteIsCompetitiveSite),
     shovel_ready: bool(a.SiteShovelReady),
     ownership: clean(a.SiteOwnership),
-    media_count: media ? media.split(",").filter(Boolean).length : 0,
-    has_360: bool(a.PropertyMediaHas360),
+    media_count: mediaArr.length,
+    has_360: has360,
     data_quality_notes: notes,
   };
   if (notes.length) log(`  ${rec.name}: ${notes.join(" ")}`);

@@ -27,6 +27,13 @@ console.log(`[migrate] Before: app.db-wal ${fileNote(DB_PATH + "-wal")}, app.db-
 const db = new Database(DB_PATH);
 
 const modeBefore = db.pragma("journal_mode", { simple: true });
+// On a schema-less app.db (a fresh DATA_DIR), the chats table doesn't exist yet — say so
+// plainly and exit instead of crashing with a raw "no such table: chats".
+if (!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='chats'").get()) {
+  console.log(`[migrate] No 'chats' table yet — this app.db hasn't been initialized. Start the app once (npm run dev / start) to create the schema, then re-run this migration.`);
+  db.close();
+  process.exit(0);
+}
 const countBefore = db.prepare("SELECT COUNT(*) AS n FROM chats").get().n;
 console.log(`[migrate] Current journal mode: ${modeBefore}`);
 console.log(`[migrate] Chats visible before migration: ${countBefore}`);
