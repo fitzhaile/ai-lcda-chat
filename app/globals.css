@@ -133,7 +133,8 @@ button { font-family: inherit; cursor: pointer; }
   position: relative; transition: background 0.12s ease, color 0.12s ease;
 }
 .sidebar__item-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sidebar__del { opacity: 0; flex: none; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 5px; color: var(--ink-3); }
+.sidebar__del { opacity: 0; flex: none; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 5px; color: var(--ink-3); border: none; background: none; cursor: pointer; }
+.sidebar__item-open { flex: 1; min-width: 0; display: flex; align-items: center; background: none; border: none; color: inherit; font: inherit; text-align: left; cursor: pointer; padding: 0; }
 .sidebar__item:hover .sidebar__del { opacity: 0.6; }
 .sidebar__del:hover { opacity: 1; background: rgba(13, 42, 58, 0.08); color: var(--coral); }
 .sidebar__empty { padding: 10px; font-size: 13px; color: var(--ink-3); }
