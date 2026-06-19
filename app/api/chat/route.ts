@@ -58,6 +58,10 @@ export async function POST(req: NextRequest) {
   }
 
   const encoder = new TextEncoder();
+  // Abort the engine if the client goes away: req.signal fires on disconnect, and the
+  // stream's cancel() fires if the consumer (e.g. a closed tab) drops the response body.
+  const ac = new AbortController();
+  req.signal?.addEventListener("abort", () => ac.abort(), { once: true });
   const stream = new ReadableStream({
     async start(controller) {
       const send = (obj: unknown) => controller.enqueue(encoder.encode(JSON.stringify(obj) + "\n"));
@@ -90,8 +94,9 @@ export async function POST(req: NextRequest) {
         blank: () => {},
       };
 
+      let chat: any = null;
       try {
-        let chat = body.chatId ? getChat(body.chatId) : null;
+        chat = body.chatId ? getChat(body.chatId) : null;
         if (!chat) chat = createChat(question);
         send({ type: "chat", chatId: chat.id, shareId: chat.share_id, title: chat.title });
         addUserMessage(chat.id, question);
@@ -106,10 +111,10 @@ export async function POST(req: NextRequest) {
               : "Answering with the live agent…",
             "step",
           );
-          result = await (answerQuestionAgentic as any)(question, { history, log: streamLog });
+          result = await (answerQuestionAgentic as any)(question, { history, log: streamLog, signal: ac.signal });
         } else {
           status("Answering with the mock composer…", "step");
-          result = await (answerQuestion as any)(question, { compose: getComposer(), log: streamLog });
+          result = await (answerQuestion as any)(question, { compose: getComposer(), log: streamLog, signal: ac.signal });
         }
         const saved = addAnswerMessage(chat.id, result);
 
@@ -118,10 +123,20 @@ export async function POST(req: NextRequest) {
         send({ type: "answer", answer: result, messageId: saved.id });
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
+        // Persist a refusal-shaped assistant message so the chat doesn't dangle as a
+        // question with no answer (and the failure reason survives a reload).
+        if (chat) {
+          try {
+            addAnswerMessage(chat.id, { verified: false, data_availability: "unavailable", sources_used: [], grounding: [], answer: null, error: msg });
+          } catch { /* best-effort — don't mask the original error */ }
+        }
         send({ type: "error", text: `The answer engine hit a problem: ${msg}` });
       } finally {
         controller.close();
       }
+    },
+    cancel() {
+      ac.abort(); // consumer dropped the stream (e.g. closed tab) — stop the engine
     },
   });
 
