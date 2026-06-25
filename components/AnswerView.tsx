@@ -277,7 +277,7 @@ export default function AnswerView({
             <span key={i} className="badge badge--source">
               {s.name}
               {s.asOf ? ` · ${s.asOf}` : ""}
-              {s.sourced === false ? " · uncited" : ""}
+              {s.sourced === false ? " · self-reported" : ""}
             </span>
           ))
         ) : (
