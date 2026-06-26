@@ -52,7 +52,7 @@
       "competitive_site": false,
       "shovel_ready": false,
       "ownership": null,
-      "media_count": 3,
+      "media_count": 1,
       "has_360": false,
       "data_quality_notes": []
     },
@@ -95,7 +95,7 @@
       "competitive_site": false,
       "shovel_ready": false,
       "ownership": "Private: Coastal Asset Management",
-      "media_count": 3,
+      "media_count": 1,
       "has_360": false,
       "data_quality_notes": []
     },
@@ -138,7 +138,7 @@
       "competitive_site": false,
       "shovel_ready": false,
       "ownership": "BlueScope Properties",
-      "media_count": 3,
+      "media_count": 1,
       "has_360": false,
       "data_quality_notes": []
     },
@@ -181,7 +181,7 @@
       "competitive_site": true,
       "shovel_ready": false,
       "ownership": "Public / Liberty County  Development Authority",
-      "media_count": 3,
+      "media_count": 1,
       "has_360": false,
       "data_quality_notes": []
     },
@@ -224,7 +224,7 @@
       "competitive_site": true,
       "shovel_ready": false,
       "ownership": "Public / Liberty County  Development Authority",
-      "media_count": 2,
+      "media_count": 1,
       "has_360": false,
       "data_quality_notes": []
     },
@@ -267,7 +267,7 @@
       "competitive_site": false,
       "shovel_ready": false,
       "ownership": null,
-      "media_count": 3,
+      "media_count": 1,
       "has_360": false,
       "data_quality_notes": []
     },
@@ -310,7 +310,7 @@
       "competitive_site": false,
       "shovel_ready": false,
       "ownership": "Liberty County Development Authority",
-      "media_count": 3,
+      "media_count": 1,
       "has_360": false,
       "data_quality_notes": []
     },
@@ -353,7 +353,7 @@
       "competitive_site": false,
       "shovel_ready": false,
       "ownership": null,
-      "media_count": 3,
+      "media_count": 1,
       "has_360": false,
       "data_quality_notes": []
     },
@@ -396,7 +396,7 @@
       "competitive_site": false,
       "shovel_ready": false,
       "ownership": null,
-      "media_count": 3,
+      "media_count": 1,
       "has_360": false,
       "data_quality_notes": []
     },
@@ -439,7 +439,7 @@
       "competitive_site": false,
       "shovel_ready": false,
       "ownership": "Public / Liberty County  Development Authority",
-      "media_count": 2,
+      "media_count": 1,
       "has_360": false,
       "data_quality_notes": []
     },
@@ -482,7 +482,7 @@
       "competitive_site": false,
       "shovel_ready": false,
       "ownership": "Public / Liberty County  Development Authority",
-      "media_count": 3,
+      "media_count": 1,
       "has_360": false,
       "data_quality_notes": []
     },
@@ -525,7 +525,7 @@
       "competitive_site": false,
       "shovel_ready": false,
       "ownership": "Public / Liberty County  Development Authority",
-      "media_count": 3,
+      "media_count": 1,
       "has_360": false,
       "data_quality_notes": [
         "Suppressed nearest-airport distance 125 mi — outlier above 76.8 mi threshold (median 30.73 mi); likely a data-entry error in the GIS. Field set to null."
@@ -570,7 +570,7 @@
       "competitive_site": false,
       "shovel_ready": false,
       "ownership": null,
-      "media_count": 3,
+      "media_count": 1,
       "has_360": false,
       "data_quality_notes": []
     }
