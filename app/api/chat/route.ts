@@ -19,12 +19,10 @@ import { createChat, getChat, addUserMessage, addAnswerMessage } from "@/lib/db/
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Turn a stored assistant answer into plain text for conversation history, with
-// {{cN}} claim tokens resolved to their actual values so the agent sees what was
-// really said (e.g. "...income is 59013") and can resolve follow-ups against it.
-function answerToText(stored: any): string {
-  const a = stored?.answer;
-  if (!a) return "(no verified answer was produced)";
+// Turn a stored assistant answer's summary into plain text, with {{cN}} claim
+// tokens resolved to their actual values so the agent sees what was really said
+// (e.g. "...income is 59013").
+function resolveClaimTokens(a: any): string {
   const byId = new Map((a.claims || []).map((c: any) => [c.id, c]));
   return String(a.summary || "").replace(/\{\{(\w+)\}\}/g, (_m, id) => {
     const c: any = byId.get(id);
@@ -35,13 +33,89 @@ function answerToText(stored: any): string {
   });
 }
 
+// How many prior-turn grounding facts to replay per answer. Long multi-county
+// answers can ground dozens of values; replaying all of them on every later turn
+// grows the prompt without helping. When the cap trims the list the rendered text
+// SAYS SO (never a silent truncation) so an operator reading the transcript knows
+// the earlier turn had more data than the model was reminded of.
+const HISTORY_GROUNDING_CAP = 24;
+
+// Render a stored assistant answer as conversation history for the agent.
+//
+// This carries four things the old summary-only rendering threw away: the values
+// that were actually fetched, the SOURCE and vintage each one came from, what was
+// displayed, and what was missing. That is what lets a follow-up resolve against
+// the earlier turn — "add Bryan County" needs to know the metric was ACS B19013,
+// "show that as a chart" needs to know a table was shown, and "why no rent
+// figure" needs to know it was a data gap rather than an oversight.
+//
+// DELIBERATELY OMITS the gN grounding ids. Grounding ids are re-minted from g1 on
+// every turn, so replaying "g1" from an earlier answer would collide with THIS
+// turn's g1. The verifier compares a claim's value against the value stored under
+// the id it cites, so a stale id whose value happened to match would PASS the gate
+// while attributing the number to the wrong source. Replaying the facts as prose
+// (no ids) keeps the context and makes that failure impossible: to cite any of
+// these again the model must re-fetch them with a tool this turn.
+function answerToHistoryText(stored: any): string {
+  const a = stored?.answer;
+  if (!a) {
+    // A refusal or a failed answer is still useful history — it tells the model
+    // (and an operator reading the transcript) what was already tried and why it
+    // did not produce an answer, instead of looking like an unanswered question.
+    const why =
+      stored?.verification?.unsupported?.[0] ||
+      stored?.error ||
+      "no reason was recorded";
+    return `(no answer was produced for that question — ${why})`;
+  }
+
+  const sections: string[] = [resolveClaimTokens(a)];
+
+  const grounded = (stored?.grounding || []) as any[];
+  if (grounded.length) {
+    const shown = grounded.slice(0, HISTORY_GROUNDING_CAP);
+    const lines = shown.map((g: any) => {
+      const value =
+        g.value == null
+          ? "not available"
+          : `${g.value}${g.unit && g.unit !== "$" ? ` ${g.unit}` : ""}`;
+      const modeled = g.sourced === false ? ", modeled estimate" : "";
+      const src = g.source_name ? ` [${g.source_name}${modeled}]` : "";
+      return `- ${g.label}: ${value}${src}`;
+    });
+    if (grounded.length > shown.length) {
+      lines.push(
+        `- (${grounded.length - shown.length} further value(s) fetched that turn are not listed here)`,
+      );
+    }
+    sections.push(
+      `Data I fetched for that answer (from an EARLIER turn — these are NOT tool results for the current turn and have no grounding ids; to state any of them again you must re-fetch it with a tool):\n${lines.join("\n")}`,
+    );
+  }
+
+  const blocks = (a.blocks || []) as any[];
+  if (blocks.length) {
+    const described = blocks.map((b: any) => {
+      const kind = b.type === "chart" ? `${b.chart_type || "chart"} chart` : b.type;
+      return b.title ? `${kind} "${b.title}"` : kind;
+    });
+    sections.push(`I displayed: ${described.join("; ")}.`);
+  }
+
+  if (a.data_gaps?.length) {
+    sections.push(`Not covered by that answer: ${a.data_gaps.join("; ")}`);
+  }
+
+  return sections.join("\n\n");
+}
+
 // Prior turns of this chat as {role, content} text pairs for the agent's memory.
 function buildHistory(chat: any): { role: "user" | "assistant"; content: string }[] {
   const msgs = chat?.messages || [];
   return msgs.map((m: any) =>
     m.role === "user"
       ? { role: "user" as const, content: String(m.content) }
-      : { role: "assistant" as const, content: answerToText(m.content) },
+      : { role: "assistant" as const, content: answerToHistoryText(m.content) },
   );
 }
 
