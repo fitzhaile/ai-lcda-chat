@@ -54,8 +54,9 @@ try {
     assert(renderOk, `renders without crashing — ${s.name} (HTTP ${res.status})`);
   }
 } finally {
-  for (const id of created) { try { deleteChat(id); } catch {} }
-  console.log(`\ncleaned up ${created.length} seeded test chat(s).`);
+  let cleaned = 0, leaked = 0;
+  for (const id of created) { try { if (deleteChat(id)) cleaned++; else leaked++; } catch { leaked++; } }
+  console.log(`\ncleaned up ${cleaned} of ${created.length} seeded test chat(s)${leaked ? ` — WARNING: ${leaked} could not be deleted (left as render-test: chats).` : "."}`);
 }
 
 console.log(`\n${pass} passed, ${fail} failed${fail ? " — see ✗ lines above" : ""}`);

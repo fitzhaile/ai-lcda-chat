@@ -15,5 +15,8 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string
 
 export async function DELETE(_req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
-  return Response.json({ ok: deleteChat(id) });
+  if (!id) return new Response(JSON.stringify({ error: "Chat id is required." }), { status: 400 });
+  const ok = deleteChat(id);
+  if (!ok) return new Response(JSON.stringify({ error: "Chat not found." }), { status: 404 });
+  return Response.json({ ok: true });
 }

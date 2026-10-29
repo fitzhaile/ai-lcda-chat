@@ -97,7 +97,6 @@ export default function AnswerView({
 }) {
   const ans = result.answer; // null = refusal: regenerated 3x, nothing verified
   const byId = new Map<string, Claim>((ans?.claims || []).map((c) => [c.id, c]));
-  let exhibitNo = 0;
 
   // Group grounding by source identity (its name with the embedded year removed) so
   // multiple years of the same source collapse into ONE pill with a year range.
@@ -188,9 +187,7 @@ export default function AnswerView({
                 const cx = p.x_claim_id ? byId.get(p.x_claim_id) : undefined;
                 return { label: p.label, value: c?.value, unit: c?.unit, series: p.series, x_value: cx?.value, x_unit: cx?.unit };
               })
-              .filter((p: any) => typeof p.value === "number");
-            exhibitNo++;
-            return (
+              .filter((p: any) => typeof p.value === "number");            return (
               <ChartExhibit
                 key={i}
                 chartType={b.chart_type}
@@ -209,21 +206,15 @@ export default function AnswerView({
 
           if (b.type === "map") {
             // resolved_markers is written server-side (finalize) from verified
-            // location ids — never from model-supplied coordinates.
-            exhibitNo++;
-            return <MapBlock key={i} title={b.title} markers={b.resolved_markers || []} sourceNote={b.source_note} />;
+            // location ids — never from model-supplied coordinates.            return <MapBlock key={i} title={b.title} markers={b.resolved_markers || []} sourceNote={b.source_note} />;
           }
 
           if (b.type === "choropleth") {
             // resolved_areas/legend are written server-side (finalize) from verified
-            // area ids + claims and Census boundary geometry — never model-supplied.
-            exhibitNo++;
-            return <ChoroplethBlock key={i} title={b.title} areas={b.resolved_areas || []} legend={b.legend} sourceNote={b.source_note} />;
+            // area ids + claims and Census boundary geometry — never model-supplied.            return <ChoroplethBlock key={i} title={b.title} areas={b.resolved_areas || []} legend={b.legend} sourceNote={b.source_note} />;
           }
 
-          if (b.type === "table") {
-            exhibitNo++;
-            return (
+          if (b.type === "table") {            return (
               <figure className="exhibit" key={i}>
                 <div className="exhibit__head">
                   <div className="exhibit__title">{b.title}</div>
@@ -286,7 +277,7 @@ export default function AnswerView({
             <span key={i} className="badge badge--source">
               {s.name}
               {s.asOf ? ` · ${s.asOf}` : ""}
-              {s.sourced === false ? " · uncited" : ""}
+              {s.sourced === false ? " · self-reported" : ""}
             </span>
           ))
         ) : (

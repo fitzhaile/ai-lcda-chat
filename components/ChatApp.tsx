@@ -111,6 +111,7 @@ export default function ChatApp() {
     setMessages((m) => [...m, { role: "user", content: question }]);
     setBusy(true);
     setStatus("Starting…");
+    let settled = false; // once the answer/server-error is shown, a later read() failure is a benign post-stream drop
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
@@ -140,9 +141,11 @@ export default function ChatApp() {
           if (ev.type === "chat") setActiveId(ev.chatId);
           else if (ev.type === "status") setStatus(ev.text);
           else if (ev.type === "answer") {
+            settled = true;
             setMessages((m) => [...m, { role: "assistant", content: ev.answer, id: ev.messageId }]);
             setStatus("");
           } else if (ev.type === "error") {
+            settled = true;
             setMessages((m) => [...m, { role: "assistant", content: errorAnswer(ev.text) }]);
             setStatus("");
           }
@@ -150,7 +153,9 @@ export default function ChatApp() {
       }
       loadChats();
     } catch (err: any) {
-      setMessages((m) => [...m, { role: "assistant", content: errorAnswer(`Something went wrong: ${err?.message || err}`) }]);
+      // Only surface an error if the answer/server-error wasn't already shown — a read()
+      // that throws AFTER the answer arrived is a benign post-stream drop, not a failure.
+      if (!settled) setMessages((m) => [...m, { role: "assistant", content: errorAnswer(`Something went wrong: ${err?.message || err}`) }]);
     } finally {
       setBusy(false);
       setStatus("");
@@ -181,16 +186,16 @@ export default function ChatApp() {
             <div className="sidebar__empty">No chats yet</div>
           ) : (
             chats.map((c) => (
-              <button
-                key={c.id}
-                className={`sidebar__item${c.id === activeId ? " sidebar__item--active" : ""}`}
-                onClick={() => openChat(c.id)}
-              >
-                <span className="sidebar__item-title">{c.title}</span>
-                <span className="sidebar__del" role="button" aria-label="Delete chat" onClick={(e) => removeChat(c.id, e)}>
+              // Row is a div; the open and delete controls are SIBLING buttons (no nested
+              // interactive elements — valid markup, both keyboard-operable).
+              <div key={c.id} className={`sidebar__item${c.id === activeId ? " sidebar__item--active" : ""}`}>
+                <button type="button" className="sidebar__item-open" onClick={() => openChat(c.id)}>
+                  <span className="sidebar__item-title">{c.title}</span>
+                </button>
+                <button type="button" className="sidebar__del" aria-label="Delete chat" onClick={(e) => removeChat(c.id, e)}>
                   <Icon name="trash" />
-                </span>
-              </button>
+                </button>
+              </div>
             ))
           )}
         </div>

@@ -35,4 +35,6 @@ tsconfig.tsbuildinfo
 /maps-*.png
 /verify-*.png
 /map-*.png
+/smoke-*.png
+/uwce-*.png
 

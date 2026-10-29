@@ -115,7 +115,12 @@ log(`\n=== Tier-2 topics (exposed, ESRI estimates) ===`);
 let total = 0;
 for (const [t, m] of Object.entries(catalog)) { total += m.size; log(`  ${t.padEnd(16)} ${m.size}`); }
 log(`  ${"TOTAL".padEnd(16)} ${total} variables/geography`);
-// sanity checks
+// sanity checks — the curated output is already written above, so a missing liberty-county
+// should SKIP the check with a plain message, not crash with a raw TypeError on g.tier2.
 const g = geographies.find((x) => x.slug === "liberty-county");
-const has = (c) => Object.values(g.tier2).flat().find((v) => v.code === c);
-log(`\nsanity (Liberty County): MEDHINC_CY=${has("MEDHINC_CY")?.value}, OCCMGMT_CY=${has("OCCMGMT_CY")?.value}, INDMANU_CY=${has("INDMANU_CY")?.value}, HINC50_CY=${has("HINC50_CY")?.value}, VAL200K_CY=${has("VAL200K_CY")?.value}`);
+if (!g) {
+  log(`\nsanity: liberty-county not in the catalog — skipping the sanity check (curated output was still written above).`);
+} else {
+  const has = (c) => Object.values(g.tier2).flat().find((v) => v.code === c);
+  log(`\nsanity (Liberty County): MEDHINC_CY=${has("MEDHINC_CY")?.value}, OCCMGMT_CY=${has("OCCMGMT_CY")?.value}, INDMANU_CY=${has("INDMANU_CY")?.value}, HINC50_CY=${has("HINC50_CY")?.value}, VAL200K_CY=${has("VAL200K_CY")?.value}`);
+}

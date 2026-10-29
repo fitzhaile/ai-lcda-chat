@@ -160,4 +160,4 @@ for (const geo of geographies) {
 
 writeFileSync(`${OUT_DIR}/_summary.json`, JSON.stringify(summary, null, 2));
 log("Done. Summary:");
-for (const s of summary) log(`  ${s.geography}: ${s.variables} variables / ${s.collections} collections`);
+for (const s of summary) log(`  ${s.geography}: ${s.variables} variables / ${s.collections ?? 0} collections (${s.status})`);

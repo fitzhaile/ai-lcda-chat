@@ -23,6 +23,14 @@ const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyrigh
 const markerColor = (m: ResolvedMarker) =>
   m.status === "Inactive" ? "#9aa6ac" : m.subtype === "Commercial" ? "#7c6ad8" : m.source === "LCDA GIS" ? "#0f7b4a" : "#1668a7";
 
+// Marker label/status/subtype/source are model-supplied display strings that get
+// injected into a Leaflet popup as raw HTML (bindPopup sets innerHTML). They MUST be
+// HTML-escaped here: the numeric answer-verifier only scans these strings for stray
+// *numbers*, not markup, so a digit-free payload (e.g. an onerror image) would
+// otherwise execute in any viewer's browser — including on the public share page.
+const HTML_ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+const escapeHtml = (s: string) => String(s).replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]);
+
 export default function MapBlock({ title, markers, sourceNote }: { title: string; markers: ResolvedMarker[]; sourceNote?: string }) {
   const boxRef = useRef<HTMLDivElement>(null);
 
@@ -55,8 +63,8 @@ export default function MapBlock({ title, markers, sourceNote }: { title: string
           fillColor: markerColor(m),
           fillOpacity: 0.95,
         }).addTo(map);
-        const sub = [m.status, m.subtype, m.source].filter(Boolean).join(" · ");
-        mk.bindPopup(`<strong>${m.label}</strong>${sub ? `<br/>${sub}` : ""}`);
+        const sub = [m.status, m.subtype, m.source].filter(Boolean).map((x) => escapeHtml(String(x))).join(" · ");
+        mk.bindPopup(`<strong>${escapeHtml(m.label)}</strong>${sub ? `<br/>${sub}` : ""}`);
         pts.push([m.lat, m.lng]);
       }
       if (pts.length === 1) map.setView(pts[0], 13);

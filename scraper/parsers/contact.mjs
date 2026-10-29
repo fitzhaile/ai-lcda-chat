@@ -27,7 +27,7 @@ export function parseContactFromText(text) {
   const email = text.match(/([\w.+-]+@comegrow\.global)/i);
   if (email) out.email = email[1];
 
-  const phone = text.match(/Phone:\s*([\d().+\-\s]{7,}\d)/i);
+  const phone = text.match(/Phone:[ \t]*([\d().+\- \t]{7,}\d)/i); // [ \t] not \s — don't let the capture splice across a newline into the next line
   if (phone) out.phone = phone[1].replace(/\s+/g, " ").trim();
 
   const addr = text.match(/(\d+\s+[\w. ]*Oglethorpe[^\n]*)\n([A-Za-z .]+,\s*GA\s*\d{5})/i);

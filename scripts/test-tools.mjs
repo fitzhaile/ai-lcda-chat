@@ -33,7 +33,7 @@ console.log("  ", JSON.stringify(g.results?.[0] || g));
 
 console.log("\n== get_lcda_fact: employers 'target' ==");
 const e = await executeTool("get_lcda_fact", { category: "major_employers", query: "target" }, ctx);
-console.log("  ", e.items?.map((i) => `${i.name} emp=${i.employees}`).join("; "));
+console.log("  ", e.items?.map((i) => `${i.name} emp=${i.employees?.value ?? "n/a"}`).join("; "));
 
 console.log(`\nGrounding: ${grounding.length} datum(s)`);
 for (const gg of grounding) console.log(`  ${gg.id}: ${gg.label} = ${gg.value} (${gg.source})`);

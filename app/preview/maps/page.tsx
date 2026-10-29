@@ -81,6 +81,11 @@ function loadLeaflet(): Promise<any> {
   });
 }
 
+// Defensive (OBS-01): PROPERTIES are static today, but escape any string interpolated
+// into the Leaflet popup HTML so this preview can't become an injection vector if it's
+// ever wired to dynamic data (mirrors components/MapBlock.tsx).
+const escHtml = (s: any) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
+
 function buildMap(L: any, el: HTMLElement, style: { url: string; attribution: string }) {
   const map = L.map(el);
   L.tileLayer(style.url, { maxZoom: 19, attribution: style.attribution }).addTo(map);
@@ -95,7 +100,7 @@ function buildMap(L: any, el: HTMLElement, style: { url: string; attribution: st
       m.rail ? "rail-served" : null,
       m.ftz ? "Foreign Trade Zone" : null,
     ].filter(Boolean).join(" · ");
-    marker.bindPopup(`<strong>${m.name}</strong><br/>${m.status} · ${m.subtype}${facts ? `<br/>${facts}` : ""}`);
+    marker.bindPopup(`<strong>${escHtml(m.name)}</strong><br/>${escHtml(m.status)} · ${escHtml(m.subtype)}${facts ? `<br/>${escHtml(facts)}` : ""}`);
     pts.push([m.lat, m.lng]);
   }
   map.fitBounds(pts, { padding: [28, 28] });
